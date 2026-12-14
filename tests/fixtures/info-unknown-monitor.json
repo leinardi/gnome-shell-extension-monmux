@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "backend": "ddcutil",
   "displays": [
     {
@@ -10,12 +11,10 @@
       "identity": {
         "manufacturer": "DEL",
         "productCode": 16643,
-        "serialNumber": 0,
-        "serialString": "",
-        "modelName": "DELL U2415"
+        "modelName": "DELL U2415",
+        "redacted": true
       },
       "match": "none",
-      "model": "",
       "enabledInputs": []
     }
   ],

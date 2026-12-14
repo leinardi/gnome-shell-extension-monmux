@@ -115,7 +115,12 @@ export function readSerials(result, displays) {
         if (modelled === undefined || !sameDisplay(display, modelled))
             continue;
 
-        const serial = isObject(display.identity) ? display.identity.serialString : null;
+        // monmux omits a serial it withheld or that the display does not
+        // report, and marks the withheld ones `redacted`: neither is a 0 or
+        // an empty string. A redacted identity that still carries a serial
+        // contradicts itself, and is not pinned to.
+        const identity = isObject(display.identity) ? display.identity : null;
+        const serial = identity === null || identity.redacted === true ? null : identity.serialString;
         if (isNonEmptyString(serial))
             byLabel.set(display.label, serial);
     }
@@ -152,6 +157,7 @@ export function serialFor(display, byLabel, enabled) {
  * @returns {boolean} Whether model, match and writability all agree.
  */
 function sameDisplay(display, modelled) {
+    // Omitted unless the display matched exactly, as in the redacted report.
     const model = isNonEmptyString(display.model) ? display.model : null;
 
     return model === modelled.model &&

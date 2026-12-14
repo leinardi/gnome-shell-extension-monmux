@@ -88,7 +88,7 @@ async function serialReport(reply) {
 async function modelOf(name) {
     const run = (/** @type {Answer} */ reply) => new Monmux(() => Promise.resolve(reply));
     const [version, info, catalog] = await Promise.all([
-        run(answer(0, fixture('version.json'))).version(),
+        run(answer(0, fixture('golden/version.json'))).version(),
         run(answer(0, fixture(name))).info(),
         run(answer(0, fixture('catalog-list.json'))).catalogList(),
     ]);
@@ -231,7 +231,7 @@ describe('serialFor', () => {
         const client = new Monmux(argv => {
             recorded.push(argv);
 
-            return Promise.resolve(answer(0, fixture('switch-sent.json')));
+            return Promise.resolve(answer(0, fixture('golden/switch-sent.json')));
         });
 
         const [first, second] = shown;

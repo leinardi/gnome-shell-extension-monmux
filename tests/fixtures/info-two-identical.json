@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "backend": "ddcutil",
   "displays": [
     {
@@ -10,9 +11,8 @@
       "identity": {
         "manufacturer": "GSM",
         "productCode": 30675,
-        "serialNumber": 0,
-        "serialString": "",
-        "modelName": "LG ULTRAWIDE"
+        "modelName": "LG ULTRAWIDE",
+        "redacted": true
       },
       "match": "exact",
       "model": "LG 38WR85QC-W",
@@ -30,9 +30,8 @@
       "identity": {
         "manufacturer": "GSM",
         "productCode": 30675,
-        "serialNumber": 0,
-        "serialString": "",
-        "modelName": "LG ULTRAWIDE"
+        "modelName": "LG ULTRAWIDE",
+        "redacted": true
       },
       "match": "exact",
       "model": "LG 38WR85QC-W",

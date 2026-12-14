@@ -9,7 +9,7 @@ msgstr ""
 "Project-Id-Version: gnome-shell-extension-monmux\n"
 "Report-Msgid-Bugs-To: https://github.com/leinardi/gnome-shell-extension-"
 "monmux/issues\n"
-"POT-Creation-Date: 2026-09-11 12:09+0200\n"
+"POT-Creation-Date: 2026-12-14 22:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -42,7 +42,7 @@ msgstr ""
 msgid "No catalog entry matches this monitor."
 msgstr ""
 
-#: src/lib/reasons.js:77 src/lib/reasons.js:141
+#: src/lib/reasons.js:77 src/lib/reasons.js:145
 msgid "More than one catalog entry claims this monitor."
 msgstr ""
 
@@ -70,202 +70,222 @@ msgstr ""
 msgid "This backend does not implement the requested operation."
 msgstr ""
 
-#: src/lib/reasons.js:116
-msgid "This display exposes no DDC channel."
+#: src/lib/reasons.js:105
+msgid ""
+"The monitor is in a mode its catalog entry refuses to switch, such as "
+"picture-by-picture."
 msgstr ""
 
 #: src/lib/reasons.js:120
-msgid "This display's EDID could not be read."
+msgid "This display exposes no DDC channel."
 msgstr ""
 
 #: src/lib/reasons.js:124
+msgid "This display's EDID could not be read."
+msgstr ""
+
+#: src/lib/reasons.js:128
 msgid "This display has no UUID to address it by."
 msgstr ""
 
-#: src/lib/reasons.js:137
+#: src/lib/reasons.js:141
 msgid "Not in the monmux catalog."
 msgstr ""
 
-#: src/lib/reasons.js:153
+#: src/lib/reasons.js:157
 msgid "Enabled for this model."
 msgstr ""
 
-#: src/lib/reasons.js:157
+#: src/lib/reasons.js:161
 msgid "Recorded, not write-enabled."
 msgstr ""
 
-#: src/lib/reasons.js:177
+#: src/lib/reasons.js:181
 msgid "tested directly on this model"
 msgstr ""
 
-#: src/lib/reasons.js:181
+#: src/lib/reasons.js:185
 msgid "from the manufacturer's documentation"
 msgstr ""
 
-#: src/lib/reasons.js:185
+#: src/lib/reasons.js:189
 msgid "reported working for this input"
 msgstr ""
 
-#: src/lib/reasons.js:189
+#: src/lib/reasons.js:193
 msgid "quoted in a report, inputs not tried one by one"
 msgstr ""
 
-#: src/lib/reasons.js:202
+#: src/lib/reasons.js:206
 msgid "monmux is not installed."
 msgstr ""
 
-#. Translators: {minimum} is a version number, such as 0.6.0.
-#: src/lib/reasons.js:207
+#. Translators: {minimum} is a version number, such as 1.0.0.
+#: src/lib/reasons.js:211
 msgid ""
 "The installed monmux is too old for this extension, which needs version "
 "{minimum} or newer."
 msgstr ""
 
-#: src/lib/reasons.js:211
+#: src/lib/reasons.js:215
 msgid "The installed monmux could not be identified."
 msgstr ""
 
-#: src/lib/reasons.js:226
+#. Translators: "schemaVersion 1" names a field of monmux's output and
+#. its value; keep it untranslated.
+#: src/lib/reasons.js:221
+msgid ""
+"monmux answered in a JSON format other than the one this extension reads "
+"(schemaVersion 1)."
+msgstr ""
+
+#: src/lib/reasons.js:236
 msgid "monmux refused while reading the displays."
 msgstr ""
 
-#: src/lib/reasons.js:230
+#: src/lib/reasons.js:240
 msgid "monmux failed while reading the displays."
 msgstr ""
 
-#: src/lib/reasons.js:234
+#: src/lib/reasons.js:244
 msgid "monmux failed while reading its catalog."
 msgstr ""
 
-#: src/lib/reasons.js:238
+#: src/lib/reasons.js:248
 msgid "monmux gave an answer that does not follow its documented format."
 msgstr ""
 
-#: src/lib/reasons.js:242
+#: src/lib/reasons.js:252
 msgid ""
 "The serial numbers could not be read, so a click cannot be pinned to one "
 "display."
 msgstr ""
 
-#: src/lib/reasons.js:254
+#: src/lib/reasons.js:264
 msgid "Test and report this monitor"
 msgstr ""
 
-#: src/lib/reasons.js:273
+#: src/lib/reasons.js:283
 msgid "Reading displays…"
 msgstr ""
 
-#: src/lib/reasons.js:274
+#: src/lib/reasons.js:284
 msgid "Unnamed display"
 msgstr ""
 
-#: src/lib/reasons.js:275
+#: src/lib/reasons.js:285
 msgid "How to install monmux"
 msgstr ""
 
-#: src/lib/reasons.js:276
+#: src/lib/reasons.js:286
 msgid "Troubleshooting"
 msgstr ""
 
-#: src/lib/reasons.js:277
+#: src/lib/reasons.js:287
 msgid "Report this"
 msgstr ""
 
-#. Translators: {version} is the version monmux reported, such as v0.6.0.
-#: src/lib/reasons.js:279
+#. Translators: {version} is the version monmux reported, such as 1.0.0.
+#: src/lib/reasons.js:289
 msgid "monmux {version}"
 msgstr ""
 
-#: src/lib/reasons.js:280
+#: src/lib/reasons.js:290
 msgid "Dry run"
 msgstr ""
 
-#: src/lib/reasons.js:281
+#: src/lib/reasons.js:291
 msgid "Preferences"
 msgstr ""
 
 #. Translators: {name} and {detail} are monmux's own untranslated words for
 #. one of its checks, such as "ddcutil binary" and "not found on PATH".
-#: src/lib/reasons.js:284
+#: src/lib/reasons.js:294
 msgid "{name}: {detail}"
 msgstr ""
 
 #. Translators: {state} is the sentence "Recorded, not write-enabled." and
 #. {grade} how strong the evidence is, such as "tested directly on this model".
-#: src/lib/reasons.js:287
+#: src/lib/reasons.js:297
 msgid "{state} Evidence: {grade}."
 msgstr ""
 
 #. Translators: the name of the tool, used as the panel button's accessible
 #. name and as the title of the notification source.
-#: src/lib/reasons.js:290 src/prefs.js:415 src/prefs.js:538
+#: src/lib/reasons.js:300 src/prefs.js:415 src/prefs.js:538
 msgid "monmux"
 msgstr ""
 
-#: src/lib/reasons.js:291
+#: src/lib/reasons.js:301
 msgid "Input-switch command sent"
 msgstr ""
 
 #. Translators: {input} is an input such as DisplayPort, {display} a connector
 #. such as card1-DP-1, and {model} a monitor model. Never say the monitor
 #. switched: monmux only knows that the command was sent.
-#: src/lib/reasons.js:295
+#: src/lib/reasons.js:305
 msgid ""
 "Sent {input} to {display} ({model}). Whether the monitor changed input is "
 "not independently confirmed."
 msgstr ""
 
-#: src/lib/reasons.js:296
+#: src/lib/reasons.js:306
 msgid "monmux refused"
 msgstr ""
 
-#: src/lib/reasons.js:297
+#: src/lib/reasons.js:307
 msgid "No DDC write was performed."
 msgstr ""
 
-#: src/lib/reasons.js:298
+#: src/lib/reasons.js:308
 msgid "monmux failed"
+msgstr ""
+
+#. Translators: monmux rejected the command line the extension built,
+#. before it opened anything.
+#: src/lib/reasons.js:311
+msgid "monmux rejected the request"
 msgstr ""
 
 #. Translators: said of every run that did not end in a refusal and did not
 #. report success. Keep it exactly as definite: the status is not known.
-#: src/lib/reasons.js:301
+#: src/lib/reasons.js:314
 msgid "The write status is unknown."
 msgstr ""
 
-#: src/lib/reasons.js:302
+#: src/lib/reasons.js:315
 msgid "monmux gave an unexpected answer"
 msgstr ""
 
-#: src/lib/reasons.js:303
+#: src/lib/reasons.js:316
 msgid "monmux is too old"
 msgstr ""
 
-#: src/lib/reasons.js:304
+#: src/lib/reasons.js:317
 msgid "monmux could not be run, or what it wrote could not be read."
 msgstr ""
 
 #. Translators: "Serial targeting" is the name of the switch on the Shortcuts
 #. page of the extension's preferences.
-#: src/lib/reasons.js:307
+#: src/lib/reasons.js:320
 msgid ""
 "To pick one of them from the menu, turn on Serial targeting in the "
 "preferences."
 msgstr ""
 
 #. Translators: {slot} is the number of a keyboard shortcut slot, such as 1.
-#: src/lib/reasons.js:309
+#: src/lib/reasons.js:322
 msgid "Shortcut {slot} has no input to switch to"
 msgstr ""
 
 #. Translators: {slot} is the number of a keyboard shortcut slot, such as 1.
-#: src/lib/reasons.js:311
+#: src/lib/reasons.js:324
 msgid "Shortcut {slot} is not set to an input name"
 msgstr ""
 
 #. Translators: said when a shortcut was pressed and the extension did not
 #. start monmux at all, so nothing could have been sent to a monitor.
-#: src/lib/reasons.js:314
+#: src/lib/reasons.js:327
 msgid "monmux was not run."
 msgstr ""
 

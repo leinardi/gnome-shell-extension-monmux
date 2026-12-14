@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "outcome": "refused",
   "writeStatus": "none",
   "backend": "ddcutil",
@@ -6,21 +7,19 @@
   "refusal": {
     "reason": "multiple-candidates",
     "explanation": "More than one attached display could be the one meant; pin one with --serial.",
-    "detail": "Matched: card1-DP-1, card1-DP-2.",
+    "detail": "Matched: card1-DP-1 (LG 38WR85QC-W), card1-DP-2 (Samsung G95NC).",
     "detected": [
       {
         "manufacturer": "GSM",
-        "productCode": 30675,
-        "serialNumber": 0,
-        "serialString": "",
-        "modelName": "LG ULTRAWIDE"
+        "productCode": 30676,
+        "modelName": "LG ULTRAWIDE",
+        "redacted": true
       },
       {
-        "manufacturer": "GSM",
-        "productCode": 30675,
-        "serialNumber": 0,
-        "serialString": "",
-        "modelName": "LG ULTRAWIDE"
+        "manufacturer": "SAM",
+        "productCode": 29814,
+        "modelName": "Odyssey G95NC",
+        "redacted": true
       }
     ]
   }

@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "outcome": "refused",
   "writeStatus": "none",
   "backend": "ddcutil",
@@ -6,14 +7,13 @@
   "refusal": {
     "reason": "input-not-enabled",
     "explanation": "The requested input is not enabled for this model.",
-    "detail": "Requested hdmi1 on LG 38WR85QC-W; enabled inputs: dp, usb-c.",
+    "detail": "Requested hdmi9 on LG 38WR85QC-W; enabled inputs: dp, hdmi1, hdmi2, usb-c.",
     "detected": [
       {
         "manufacturer": "GSM",
-        "productCode": 30675,
-        "serialNumber": 0,
-        "serialString": "",
-        "modelName": "LG ULTRAWIDE"
+        "productCode": 30676,
+        "modelName": "LG ULTRAWIDE",
+        "redacted": true
       }
     ]
   }

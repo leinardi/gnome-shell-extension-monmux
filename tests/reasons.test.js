@@ -33,9 +33,9 @@ import {assertDeepEqual, assertEqual, describe, fail, it} from './harness.js';
  * and the suite would stay green. These lists are the contract, so they are
  * written out, and a code monmux adds or removes shows up here as a failure.
  *
- * Sources, in the monmux repository: internal/refusal/refusal.go for the
- * refusal reasons, internal/backend/display.go for the statuses,
- * internal/catalog/catalog.go for the match results and the grades. The monmux
+ * Sources, in the monmux repository: src/refusal.rs for the refusal
+ * reasons, src/backend/display.rs for the statuses, and src/catalog for the
+ * match results and the grades; docs/json.md lists every closed set. The monmux
  * states, the input states, the report problems and the call to action are this
  * extension's own, from the model.
  */
@@ -47,6 +47,7 @@ const EXPECTED = Object.freeze({
         'no-displays',
         'display-not-writable',
         'unknown-monitor',
+        'unsupported-mode',
         'ambiguous-catalog',
         'multiple-candidates',
         'input-not-enabled',
@@ -62,7 +63,7 @@ const EXPECTED = Object.freeze({
     inputState: Object.freeze(['enabled', 'recorded']),
     grade: Object.freeze(['verified', 'documented', 'reported', 'quoted']),
     // `ok` is deliberately absent: the menu shows the displays, not a sentence.
-    monmux: Object.freeze(['missing', 'too-old', 'unknown']),
+    monmux: Object.freeze(['missing', 'too-old', 'unknown', 'unsupported-schema']),
     report: Object.freeze(['report-refused', 'report-failed', 'catalog-failed', 'protocol', 'serials-unreadable']),
     cta: Object.freeze(['adding-a-monitor']),
 });

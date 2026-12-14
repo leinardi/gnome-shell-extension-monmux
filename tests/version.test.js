@@ -45,27 +45,26 @@ function mustParse(version) {
 }
 
 describe('parse', () => {
-    it('reads a release tag, leading v and all', () => {
-        assertDeepEqual(parse('v0.6.0'), {major: 0, minor: 6, patch: 0});
-    });
-
-    it('reads a plain semantic version', () => {
+    it('reads a plain semantic version, as monmux 1.0 reports it', () => {
+        assertDeepEqual(parse('1.0.0'), {major: 1, minor: 0, patch: 0});
         assertDeepEqual(parse('1.20.3'), {major: 1, minor: 20, patch: 3});
     });
 
-    it('refuses a git describe string', () => {
-        // Reading 0.5.0 out of this would call a local build of the newest
-        // source "too old", which is exactly backwards.
-        assertEqual(parse('v0.5.0-4-gabc123def456-dirty'), null);
+    it('reads the version before a git describe suffix', () => {
+        // monmux documents `1.0.0-4-gabc123def456` as a build made after the
+        // 1.0.0 tag. Reading it as a prerelease, below 1.0.0, would call a local
+        // build of the newest source too old.
+        assertDeepEqual(parse('1.0.0-4-gabc123def456'), {major: 1, minor: 0, patch: 0});
     });
 
-    it('refuses everything that is not X.Y.Z', () => {
-        for (const value of ['dev', '', 'v', '0.6', '0.6.0.1', 'x0.6.0', '0.6.0-rc1'])
+    it('refuses everything else', () => {
+        // A leading `v` was monmux 0.x's; 1.0 never prints one.
+        for (const value of ['dev', '', 'v', '1.0', '1.0.0.1', 'x1.0.0', 'v1.0.0', '1.0.0-rc1', '1.0.0-4-gabc-dirty'])
             assertEqual(parse(value), null, value);
     });
 
     it('ignores surrounding whitespace', () => {
-        assertDeepEqual(parse('  v0.6.0\n'), {major: 0, minor: 6, patch: 0});
+        assertDeepEqual(parse('  1.0.0\n'), {major: 1, minor: 0, patch: 0});
     });
 
     it('refuses a value that is not a string', () => {
@@ -76,42 +75,56 @@ describe('parse', () => {
 
 describe('compare', () => {
     it('orders by major, then minor, then patch', () => {
-        const older = mustParse('0.5.9');
-        const newer = mustParse('0.6.0');
+        const older = mustParse('0.10.0');
+        const newer = mustParse('1.0.0');
 
         assertEqual(compare(older, newer) < 0, true, 'older is older');
         assertEqual(compare(newer, older) > 0, true, 'newer is newer');
-        assertEqual(compare(newer, mustParse('0.6.0')), 0, 'equal');
-        assertEqual(compare(mustParse('1.0.0'), mustParse('0.99.99')) > 0, true, 'major wins');
-        assertEqual(compare(mustParse('0.6.1'), mustParse('0.6.0')) > 0, true, 'patch decides');
+        assertEqual(compare(newer, mustParse('1.0.0')), 0, 'equal');
+        assertEqual(compare(mustParse('1.1.0'), mustParse('1.0.9')) > 0, true, 'minor wins');
+        assertEqual(compare(mustParse('1.0.1'), mustParse('1.0.0')) > 0, true, 'patch decides');
     });
 });
 
 describe('checkVersion', () => {
+    it('requires monmux 1.0', () => {
+        assertEqual(MINIMUM, '1.0.0');
+    });
+
     it('accepts the minimum itself', () => {
-        assertEqual(checkVersion(ok(`v${MINIMUM}`)), VersionState.OK);
+        assertEqual(checkVersion(ok(MINIMUM)), VersionState.OK);
     });
 
     it('accepts anything above the minimum', () => {
-        assertEqual(checkVersion(ok('v0.7.0')), VersionState.OK, 'minor');
-        assertEqual(checkVersion(ok('v1.0.0')), VersionState.OK, 'major');
-        assertEqual(checkVersion(ok('v0.6.1')), VersionState.OK, 'patch');
+        assertEqual(checkVersion(ok('1.1.0')), VersionState.OK, 'minor');
+        assertEqual(checkVersion(ok('2.0.0')), VersionState.OK, 'major');
+        assertEqual(checkVersion(ok('1.0.1')), VersionState.OK, 'patch');
+        assertEqual(checkVersion(ok('1.0.0-4-gabc123def456')), VersionState.OK, 'git describe');
     });
 
     it('refuses a parsable version below the minimum', () => {
-        assertEqual(checkVersion(ok('v0.5.0')), VersionState.TOO_OLD, 'previous release');
-        assertEqual(checkVersion(ok('v0.0.1')), VersionState.TOO_OLD, 'much older');
+        assertEqual(checkVersion(ok('0.10.0')), VersionState.TOO_OLD, 'previous release');
+        assertEqual(checkVersion(ok('0.10.0-4-gabc123def456')), VersionState.TOO_OLD, 'a build after it');
     });
 
-    it('accepts dev, because answering version --json is the contract', () => {
-        // A binary that knows the flag has the JSON contract by construction,
-        // and this is what lets somebody test a `make go-build` output before
-        // the release that carries it exists.
+    it('accepts dev, because a document with schemaVersion 1 is the contract', () => {
+        // The client only hands over a document that carries schemaVersion 1,
+        // and this is what lets somebody test a local build before the release
+        // that carries it exists.
         assertEqual(checkVersion(ok('dev')), VersionState.OK);
     });
 
-    it('accepts a git describe string for the same reason', () => {
-        assertEqual(checkVersion(ok('v0.5.0-4-gabc123def456-dirty')), VersionState.OK);
+    it('reads a document with no schemaVersion as a monmux 0.x', () => {
+        // What monmux documents as the way to tell 0.x from 1.0.
+        assertEqual(
+            checkVersion({kind: 'unsupported-schema', schemaVersion: null, stdout: '{"version": "v0.10.0"}'}),
+            VersionState.TOO_OLD);
+    });
+
+    it('reads another schemaVersion as a contract newer than this extension, not an older monmux', () => {
+        assertEqual(
+            checkVersion({kind: 'unsupported-schema', schemaVersion: 2, stdout: '{"schemaVersion": 2}'}),
+            VersionState.UNSUPPORTED_SCHEMA);
     });
 
     it('reads an unknown flag as a monmux too old to have the flag', () => {
@@ -121,10 +134,15 @@ describe('checkVersion', () => {
             VersionState.TOO_OLD);
     });
 
-    it('says unknown rather than guessing when monmux failed', () => {
+    it('says unknown rather than guessing when monmux failed or rejected the request', () => {
         assertEqual(
             checkVersion({kind: 'failed', exitCode: 1, stderr: 'boom'}),
-            VersionState.UNKNOWN);
+            VersionState.UNKNOWN,
+            'failed');
+        assertEqual(
+            checkVersion({kind: 'invalid-request', exitCode: 64, stderr: 'Error: unexpected argument'}),
+            VersionState.UNKNOWN,
+            'rejected');
     });
 
     it('says unknown when the answer did not follow the contract', () => {

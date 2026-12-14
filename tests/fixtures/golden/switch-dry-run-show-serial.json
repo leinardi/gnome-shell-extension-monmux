@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "outcome": "dry-run",
   "writeStatus": "none",
   "backend": "ddcutil",
@@ -14,6 +15,6 @@
     "value": 209,
     "valueHex": "0xD1"
   },
-  "command": "/usr/bin/ddcutil --edid <redacted; --show-serial to print> setvcp 0xF4 0xD1 --i2c-source-addr=0x50 --noverify",
+  "command": "/usr/bin/ddcutil --edid 00ffffffffffff001e6dd4770102030401230103 setvcp 0xF4 0xD1 --i2c-source-addr=0x50 --noverify",
   "assumed": false
 }

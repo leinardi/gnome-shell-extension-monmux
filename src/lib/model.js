@@ -39,6 +39,8 @@ export const MonmuxState = Object.freeze({
     TOO_OLD: 'too-old',
     /** It answered, and the answer says nothing about its version. */
     UNKNOWN: 'unknown',
+    /** It answered in a version of the JSON contract this extension does not read. */
+    UNSUPPORTED_SCHEMA: 'unsupported-schema',
     /** Usable. */
     OK: 'ok',
 });
@@ -62,6 +64,7 @@ const Code = Object.freeze({
     CATALOG_FAILED: 'catalog-failed',
     PROTOCOL: 'protocol',
     DISPLAY_NOT_WRITABLE: 'display-not-writable',
+    UNSUPPORTED_MODE: 'unsupported-mode',
     RECORDED: 'recorded',
     ADDING_A_MONITOR: 'adding-a-monitor',
 });
@@ -99,11 +102,13 @@ export const EMITTED = Object.freeze({
         MonmuxState.MISSING,
         MonmuxState.TOO_OLD,
         MonmuxState.UNKNOWN,
+        MonmuxState.UNSUPPORTED_SCHEMA,
     ]),
     problem: Object.freeze([
         MonmuxState.MISSING,
         MonmuxState.TOO_OLD,
         MonmuxState.UNKNOWN,
+        MonmuxState.UNSUPPORTED_SCHEMA,
         Code.REPORT_REFUSED,
         Code.REPORT_FAILED,
         Code.CATALOG_FAILED,
@@ -114,6 +119,7 @@ export const EMITTED = Object.freeze({
         'edid-unreadable',
         'no-uuid',
         Code.DISPLAY_NOT_WRITABLE,
+        Code.UNSUPPORTED_MODE,
         MATCH_NONE,
         'ambiguous',
         Code.PROTOCOL,
@@ -209,9 +215,14 @@ export function buildModel({version, info, catalog}) {
         // The raw text of an unidentified binary is the only evidence of what
         // it is, so it travels with the state rather than being replaced by a
         // guess.
-        return checkVersion(version) === VersionState.TOO_OLD
-            ? unusable(MonmuxState.TOO_OLD, reportedVersion(version), null)
-            : unusable(MonmuxState.UNKNOWN, reportedVersion(version), rawText(version));
+        switch (checkVersion(version)) {
+        case VersionState.TOO_OLD:
+            return unusable(MonmuxState.TOO_OLD, reportedVersion(version), null);
+        case VersionState.UNSUPPORTED_SCHEMA:
+            return unusable(MonmuxState.UNSUPPORTED_SCHEMA, null, rawText(version));
+        default:
+            return unusable(MonmuxState.UNKNOWN, reportedVersion(version), rawText(version));
+        }
     }
 
     if (info === null || catalog === null)
@@ -333,10 +344,11 @@ function reportedVersion(result) {
 /**
  * Read the report out of an `info()` result.
  *
- * `info` prints its report even when it refuses or fails, because that report
- * is the diagnostic for exactly those runs. So a document that came with a
- * refusal or a failure is still read - and the refusal or failure is reported
- * next to it, because the exit code says the report may not be complete.
+ * `info` prints its report even when it refuses, with what kept it from being
+ * complete in `problem`, because that report is the diagnostic for exactly
+ * those runs. So a document that came with a refusal or a failure is still
+ * read - and the refusal or failure is reported next to it, because the exit
+ * code says the report may not be complete.
  *
  * @param {ClientResult} result The result.
  * @returns {{doc: any, problem: ?Problem}} The report, or null, and what went
@@ -350,8 +362,22 @@ function readReport(result) {
     if (result.kind === 'ok' && doc !== null)
         return {doc, problem: null};
 
-    if (result.kind === 'refused' && doc !== null)
-        return {doc, problem: problemBesideReport(Code.REPORT_REFUSED, result)};
+    if (result.kind === 'refused') {
+        return {
+            doc,
+            problem: doc === null
+                ? problem(Code.REPORT_REFUSED, result)
+                : problemBesideReport(Code.REPORT_REFUSED, result),
+        };
+    }
+
+    if (result.kind === 'unsupported-schema')
+        return {doc: null, problem: problem(MonmuxState.UNSUPPORTED_SCHEMA, result)};
+
+    // A command line monmux rejected. This extension builds every one, so it is
+    // a failure to read the displays, with monmux's own words for why.
+    if (result.kind === 'invalid-request')
+        return {doc: null, problem: {reasonCode: Code.REPORT_FAILED, detail: errorText(result)}};
 
     if (result.kind === 'failed') {
         return {
@@ -378,9 +404,16 @@ function readCatalog(result) {
     if (result.kind === 'ok' && isObject(result.doc) && Array.isArray(result.doc.models))
         return {models: result.doc.models, problem: null};
 
-    const code = result.kind === 'failed' ? Code.CATALOG_FAILED : Code.PROTOCOL;
-
-    return {models: null, problem: problem(code, result)};
+    switch (result.kind) {
+    case 'failed':
+        return {models: null, problem: problem(Code.CATALOG_FAILED, result)};
+    case 'invalid-request':
+        return {models: null, problem: {reasonCode: Code.CATALOG_FAILED, detail: errorText(result)}};
+    case 'unsupported-schema':
+        return {models: null, problem: problem(MonmuxState.UNSUPPORTED_SCHEMA, result)};
+    default:
+        return {models: null, problem: problem(Code.PROTOCOL, result)};
+    }
 }
 
 /**
@@ -395,20 +428,39 @@ function problem(reasonCode, result) {
 /**
  * A problem that came with a usable report.
  *
- * Only stderr travels with it. stdout was the report, and the report is
- * rendered - as displays and failing checks - rather than repeated as raw text:
- * verbatim it would be the whole document, identities and handles included, cut
- * off in the middle of the menu.
+ * What travels with it is the report's `problem` - monmux's explanation and
+ * detail, in its own words - and anything on stderr. Never stdout: that was the
+ * report, and the report is rendered - as displays and failing checks - rather
+ * than repeated as raw text: verbatim it would be the whole document,
+ * identities and handles included, cut off in the middle of the menu. The
+ * problem's `reason` is not rendered on its own: it is a refusal reason, and
+ * the explanation beside it already says it in a sentence.
  *
  * @param {string} reasonCode What went wrong.
  * @param {ClientResult} result The result it went wrong in, whose document was
  *   read.
- * @returns {Problem} The problem, carrying what monmux wrote to stderr.
+ * @returns {Problem} The problem, carrying what monmux said about it.
  */
 function problemBesideReport(reasonCode, result) {
-    const stderr = textOrNull(result.stderr);
+    const reported = isObject(result.doc?.problem) ? result.doc.problem : {};
+    const parts = [reported.explanation, reported.detail, result.stderr]
+        .filter(isNonEmptyString)
+        .map(text => text.trim());
 
-    return {reasonCode, detail: stderr === null ? null : stderr.trim()};
+    return {reasonCode, detail: parts.length === 0 ? null : parts.join('\n')};
+}
+
+/**
+ * The text of a command line monmux rejected.
+ *
+ * @param {ClientResult} result An invalid-request result.
+ * @returns {?string} The document's `error.message`, else whatever monmux
+ *   wrote.
+ */
+function errorText(result) {
+    const message = isObject(result.doc?.error) ? result.doc.error.message : null;
+
+    return isNonEmptyString(message) ? message.trim() : rawText(result);
 }
 
 /**
@@ -462,9 +514,13 @@ function describeDisplay(display, models) {
         return greyed(display, Code.PROTOCOL, null);
 
     // monmux fills `enabledInputs` only for a writable display that matched
-    // exactly. Inputs enabled on any other display are two of its answers
-    // disagreeing, and neither is taken over the other.
+    // exactly, and names a `model` only for one that matched exactly. Either
+    // on any other display is two of its answers disagreeing, and neither is
+    // taken over the other.
     if (display.enabledInputs.length > 0 && (!display.writable || display.match !== MATCH_EXACT))
+        return greyed(display, Code.PROTOCOL, null);
+
+    if (display.model !== undefined && display.match !== MATCH_EXACT)
         return greyed(display, Code.PROTOCOL, null);
 
     // Greyed with the status as monmux spelled it, including one this
@@ -475,6 +531,13 @@ function describeDisplay(display, models) {
 
     if (!display.writable)
         return greyed(display, Code.DISPLAY_NOT_WRITABLE, null);
+
+    // The catalog entry recognises this identity and refuses it - a mode such
+    // as picture-by-picture with a product code of its own - and a switch to
+    // it is refused as `unsupported-mode`. Its inputs are the entry's, not
+    // this mode's, so none is listed.
+    if (display.refused !== undefined)
+        return greyed(display, isNonEmptyString(display.refused) ? Code.UNSUPPORTED_MODE : Code.PROTOCOL, null);
 
     // The one greyed display the call to action is for: reachable, writable,
     // and simply not in the catalog yet.
@@ -527,7 +590,7 @@ function joinCatalog(display, models) {
     // Joined on the full name, and on nothing looser. No entry, or more than
     // one, leaves the enabled inputs with nothing to label them from.
     const matches = models.filter(entry => isObject(entry) && entry.fullName === display.model);
-    if (display.model === '' || matches.length !== 1 || !Array.isArray(matches[0].inputs)) {
+    if (!isNonEmptyString(display.model) || matches.length !== 1 || !Array.isArray(matches[0].inputs)) {
         return {
             ...displayFields(display),
             inputs: enabled.map(name => describeInput(name, InputState.ENABLED, undefined)),
@@ -649,6 +712,12 @@ function isReport(doc) {
 }
 
 /**
+ * Whether a display carries every field it is modelled from.
+ *
+ * `model` is the one optional field: monmux omits it unless the display
+ * matched exactly, and never writes it empty. An empty one is not absent; it is
+ * a value monmux does not print.
+ *
  * @param {any} display Anything.
  * @returns {boolean} Whether it carries every field a display is modelled from.
  */
@@ -658,7 +727,7 @@ function isDisplay(display) {
         isNonEmptyString(display.status) &&
         isNonEmptyString(display.match) &&
         typeof display.writable === 'boolean' &&
-        typeof display.model === 'string' &&
+        (display.model === undefined || isNonEmptyString(display.model)) &&
         Array.isArray(display.enabledInputs);
 }
 

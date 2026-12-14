@@ -24,37 +24,33 @@ before the Shell starts, because the Shell inherits it:
 | Variable | Values | Effect |
 | --- | --- | --- |
 | `MONMUX_FAKE_INFO` | a variant name, default `writable` | `info --json` answers from `info-<variant>.json`, with that variant's own exit code; `info --json --show-serial` from `info-<variant>-serials.json`, where the variant has one |
-| `MONMUX_FAKE_VERSION` | `v0.6.0` (default) or `v0.5.0` | which monmux this pretends to be |
-| `MONMUX_FAKE_SWITCH` | a fixture name, default `refused-input-not-enabled` | `switch --json` answers from `switch-<name>.json` |
+| `MONMUX_FAKE_VERSION` | `1.2.3` (default), `v0.6.0` or `v0.5.0` | which monmux this pretends to be |
+| `MONMUX_FAKE_SWITCH` | a golden name, default `refused-input-not-enabled` | `switch --json` answers from `golden/switch-<name>.json` |
 | `MONMUX_FAKE_LOG` | a file path, unset by default | every argv the fake received, one shell-quoted line per run |
 
 `MONMUX_FAKE_LOG` is how a click is verified. After exercising the menu in the nested Shell, read
 that file: it shows the exact command line the extension built, which is the only way to prove the
 argv arrived as an array and not as a shell string.
 
-`MONMUX_FAKE_VERSION=v0.5.0` answers `version --json` the way the release before that flag existed
-does — cobra's `Error: unknown flag: --json` on stderr, nothing on stdout, exit 1 — because that
-shape is what the extension's version gate reads as "too old".
+The default `MONMUX_FAKE_VERSION=1.2.3` is a monmux 1.x: it answers `version --json` with monmux's
+golden document. The two others are what the extension's version gate reads as "too old":
+`v0.6.0` answers with its 0.x document, which carries no `schemaVersion`, and `v0.5.0` the way the
+release before `--json` existed does — cobra's `Error: unknown flag: --json` on stderr, nothing on
+stdout, exit 1.
 
-`switch --json` exits 0 for `sent` and `dry-run`, 2 for either `refused-…` fixture and 1 for
-`failed`. The exit code is written next to the fixture name in the script rather than derived from
-the document's `outcome`: the pairing of the two is monmux's contract, and a fake that computed one
-from the other could not contradict it even where a test wants it to. The default is a refusal, so a
+`switch --json` answers from monmux's own golden documents, and exits as monmux's goldens README
+pairs them: 0 for `sent…` and `dry-run…`, 2 for `refused-…`, 1 for `failed-…` and 64 for `invalid-…`
+and `usage-…`. The exit code is written next to the name in the script rather than derived from the
+document's `outcome`: the pairing of the two is monmux's contract, and a fake that computed one from
+the other could not contradict it even where a test wants it to. The default is a refusal, so a
 caller that forgets to set the variable exercises the path where nothing was written.
 
-`info --json` is read-only and can still fail, so the fake pairs each variant with a code too.
-`checks-failing` is the state where `ddcutil` is missing, and the real binary answers it by printing
-the report on stdout anyway — the report is the diagnostic for exactly that failure — putting one
-line on stderr:
-
-```text
-Not ready: backend-not-ready: ddcutil was not found on PATH: exec: "ddcutil": executable file not found in $PATH
-```
-
-and exiting **2**, not 1. `cli.info` wraps the preflight refusal in a `readOnlyError`, and
-`exitCode()` unwraps that and finds a refusal, which is the code a refusal gets. Every other variant
-exits 0 with nothing on stderr. A variant the script does not know exits 70 rather than reaching for
-a fixture that may not exist.
+`info --json` is read-only and can still refuse, so the fake pairs each variant with a code too.
+`checks-failing` is the state where `ddcutil` is missing, and monmux 1.0 answers it by printing the
+report on stdout anyway — the report is the diagnostic for exactly that refusal — with what stopped
+it in the report's `problem` (`backend-not-ready`, its explanation and its detail), nothing on
+stderr, and exit **2**. Every other variant exits 0 with nothing on stderr. A variant the script
+does not know exits 70 rather than reaching for a fixture that may not exist.
 
 `catalog list --json` answers from the captured catalog, and `doctor` from the captured
 `doctor.txt`, as prose and with exit 0. Anything else — `catalog show`, `doctor --show-serial`,
@@ -68,21 +64,23 @@ Two kinds, and the difference matters when one of them disagrees with the real b
 
 | Fixture | Origin |
 | --- | --- |
-| `catalog-list.json` | captured from `monmux catalog list --json` |
-| `doctor.txt` | captured from `monmux doctor` (v0.6.0) on the machine with the LG 38WR85QC-W; it prints no serial |
-| `version.json`, `version-v0.6.0.txt` | captured from the installed monmux v0.6.0, commit `029694f`, built 2026-09-10, with `monmux version` and `monmux version --json` |
+| `golden/*.json` | copied byte for byte from monmux's own golden documents — every `--json` document monmux 1.0 prints, each with its command line and exit code; [`golden/README.md`](../tests/fixtures/golden/README.md) names the monmux commit and how to refresh them |
+| `catalog-list.json` | captured from monmux 0.x `monmux catalog list --json`, then given the 1.0 shape: `schemaVersion`, and `refusedIdentities` on every entry |
+| `doctor.txt` | captured from `monmux doctor` (v0.6.0) on the machine with the LG 38WR85QC-W; it prints no serial. Prose, which nothing parses |
+| `version-v0.6.0.json`, `version-v0.6.0.txt` | captured from the installed monmux v0.6.0, commit `029694f`, built 2026-09-10, with `monmux version --json` and `monmux version`: the 0.x answer the version gate reads as too old |
 | `version-v0.5.0.txt` | captured the same way from the release before it |
-| `info-writable.json` | captured from `monmux info --json` on the LG 38WR85QC-W |
-| every other `info-*.json` | constructed: a display situation this machine does not have |
-| every `switch-*.json` | constructed: written against [monmux's `docs/json.md`](https://github.com/leinardi/monmux/blob/main/docs/json.md) |
+| `version-1.2.3.txt` | constructed: `monmux version` as monmux 1.0 prints it, with the build stamps of the golden `version.json` |
+| `info-writable.json` | captured from monmux 0.x `monmux info --json` on the LG 38WR85QC-W, then given the 1.0 shape: `schemaVersion`, serials omitted and `redacted`, empty values omitted |
+| every other `info-*.json` | constructed in the 1.0 shape: a display situation this machine does not have |
 
 The commit is written down because the v0.6.0 tag is not in a monmux checkout yet: that build was
-installed before it was tagged. Check these two against `monmux version --json` on the machine, not
-against the tags in a clone — a clone without the tag says nothing about which binary is installed.
+installed before it was tagged.
 
-The `switch-*.json` documents are constructed because no agent may run `monmux switch`, dry run
-included — see [AGENTS.md](../AGENTS.md). They follow the published contract field for field, and
-the human checklist compares their shape with what the real binary answers.
+The goldens are monmux's, not this repository's: monmux renders them in its own test suite from a
+fake backend, which is how `switch` documents exist at all when no agent may run `monmux switch`,
+dry run included — see [AGENTS.md](../AGENTS.md). `tests/golden.test.js` drives the client, the
+model and the serial reader over every one of them, with the exit code monmux pairs it with, and the
+human checklist compares the shape of the scenario fixtures with what the real binary answers.
 
 `info-not-write-enabled.json` deserves a note of its own. It is a display that matches the
 catalog **exactly** and whose model is not write-enabled, so `enabledInputs` is empty while the
@@ -97,10 +95,12 @@ models, both matched exactly, which is the case monmux's `multiple-candidates` r
 the LG entry is write-enabled in today's catalog, so the Dell half cannot come from a real binary
 yet; the menu has to handle it all the same.
 
-Fixtures carry synthetic serials and nothing else. Only the two `info-*-serials.json` fixtures carry
-any — `SYNTHLG0001`, `SYNTHLG0002` and `SYNTHDELL0002`, which no monitor has — and they stand for
-`info --json --show-serial`. Every other fixture is redacted, which is what `monmux` prints unless
-`--show-serial` is passed. A real serial must never be committed.
+Fixtures carry synthetic serials and nothing else. Of this repository's own, only the two
+`info-*-serials.json` fixtures carry any — `SYNTHLG0001`, `SYNTHLG0002` and `SYNTHDELL0002`, which
+no monitor has — and they stand for `info --json --show-serial`; of the goldens, only the
+`-show-serial` ones, with monmux's synthetic `16909060` and `TESTSERIAL01`. Every other fixture is
+redacted, which is what `monmux` prints unless `--show-serial` is passed: the serials are omitted
+and the identity says `"redacted": true`. A real serial must never be committed.
 
 ## How the suite refuses to touch hardware
 
@@ -181,14 +181,15 @@ and for a new model it belongs in a monitor report in the
 
 ### monmux
 
-Either install a `monmux` release, or build one with `make go-build` in a `monmux` checkout and put
-its `dist/monmux` first on `PATH`. The version gate accepts the `dev` version such a build reports.
+Either install a `monmux` 1.0 release, or build one in a `monmux` checkout and put it first on
+`PATH`. The version gate accepts the `dev` version a build with no stamps reports, and reads a
+`git describe` version by the tag before its suffix.
 
 | # | Step | Expected |
 | --- | --- | --- |
-| 1 | `monmux version` and `command -v monmux` in a terminal | 0.6.0 or newer — or `dev`, or a `git describe` string, for a local build — at the path you expect |
+| 1 | `monmux version` and `command -v monmux` in a terminal | 1.0.0 or newer — or `dev`, or a `git describe` string after a 1.x tag, for a local build — at the path you expect |
 | 2 | `monmux doctor` | every check passes, and the display you intend to switch is listed as writable |
-| 3 | `monmux version --json`, then `monmux switch dp --dry-run --json` | both print the shapes [monmux's `docs/json.md`](https://github.com/leinardi/monmux/blob/main/docs/json.md) documents; the dry run's `command` is what it would run, and nothing on the monitor changes |
+| 3 | `monmux version --json`, then `monmux switch dp --dry-run --json` | both print the shapes [monmux's `docs/json.md`](https://github.com/leinardi/monmux/blob/main/docs/json.md) documents, starting with `"schemaVersion": 1`; the dry run's `command` is what it would run, and nothing on the monitor changes |
 
 ### Contract drift
 
@@ -210,9 +211,10 @@ shape() {
     | ($p | map(if type == "number" then "[]" else . end) | join(".")) + ": " + (getpath($p) | type)]
     | unique | .[]' "$1"
 }
-for name in version info-writable catalog-list switch-dry-run; do
+for fixture in golden/version info-writable catalog-list golden/switch-dry-run; do
+  name="${fixture#golden/}"
   echo "== $name"
-  diff <(shape "tests/fixtures/$name.json") <(shape ~/monmux-capture/"$name".json)
+  diff <(shape "tests/fixtures/$fixture.json") <(shape ~/monmux-capture/"$name".json)
 done
 ```
 

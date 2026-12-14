@@ -151,10 +151,10 @@ function assertIsArgvArray(argv) {
 describe('Monmux argv', () => {
     it('asks for JSON on every command', async () => {
         const {calls, runner} = recorder(
-            answering(0, 'version.json'),
+            answering(0, 'golden/version.json'),
             answering(0, 'info-writable.json'),
             answering(0, 'catalog-list.json'),
-            answering(0, 'switch-sent.json'));
+            answering(0, 'golden/switch-sent.json'));
         const monmux = new Monmux(runner);
 
         await monmux.version();
@@ -172,7 +172,7 @@ describe('Monmux argv', () => {
 
     it('builds each command line exactly', async () => {
         const {calls, runner} = recorder(
-            answering(0, 'version.json'),
+            answering(0, 'golden/version.json'),
             answering(0, 'info-writable.json'),
             answering(0, 'catalog-list.json'));
         const monmux = new Monmux(runner);
@@ -201,10 +201,10 @@ describe('Monmux argv', () => {
 
     it('passes --dry-run and --serial only when they were asked for', async () => {
         const {calls, runner} = recorder(
-            answering(0, 'switch-sent.json'),
-            answering(0, 'switch-dry-run.json'),
-            answering(0, 'switch-sent.json'),
-            answering(0, 'switch-dry-run.json'));
+            answering(0, 'golden/switch-sent.json'),
+            answering(0, 'golden/switch-dry-run.json'),
+            answering(0, 'golden/switch-sent.json'),
+            answering(0, 'golden/switch-dry-run.json'));
         const monmux = new Monmux(runner);
 
         await monmux.switchInput('dp');
@@ -227,7 +227,7 @@ describe('Monmux argv', () => {
     it('keeps a serial in its own argument, whatever it contains', async () => {
         // A serial is read off a monitor. If one ever carried something a shell
         // would act on, it still reaches execve as one argument.
-        const {calls, runner} = recorder(answering(2, 'switch-refused-input-not-enabled.json'));
+        const {calls, runner} = recorder(answering(2, 'golden/switch-refused-input-not-enabled.json'));
         const monmux = new Monmux(runner);
 
         await monmux.switchInput('dp', {serial: 'ABC; rm -rf /'});
@@ -239,7 +239,7 @@ describe('Monmux argv', () => {
     });
 
     it('never passes an empty serial as an argument', async () => {
-        const {calls, runner} = recorder(answering(0, 'switch-sent.json'));
+        const {calls, runner} = recorder(answering(0, 'golden/switch-sent.json'));
         const monmux = new Monmux(runner);
 
         await monmux.switchInput('dp', {serial: ''});
@@ -250,7 +250,7 @@ describe('Monmux argv', () => {
     it('refuses an input name that cobra would read as a flag', () => {
         // The name reaches a shortcut slot from a settings key the user can
         // write. `--unsafe-model` as an "input" must not become a flag.
-        const {calls, runner} = recorder(answering(0, 'switch-sent.json'));
+        const {calls, runner} = recorder(answering(0, 'golden/switch-sent.json'));
         const monmux = new Monmux(runner);
 
         assertThrows(() => monmux.switchInput('--unsafe-model'), 'long flag');
@@ -263,7 +263,7 @@ describe('Monmux argv', () => {
 
 describe('Monmux classification', () => {
     it('reports a sent switch as ok', async () => {
-        const result = await switching(answering(0, 'switch-sent.json'));
+        const result = await switching(answering(0, 'golden/switch-sent.json'));
 
         assertEqual(result?.kind, ResultKind.OK, 'kind');
         assertEqual(result?.doc?.outcome, 'sent', 'outcome');
@@ -273,41 +273,43 @@ describe('Monmux classification', () => {
         // Both exit 0. Only the document can tell them apart, and announcing a
         // dry run as a completed switch is the failure this whole contract
         // exists to prevent.
-        const result = await switching(answering(0, 'switch-dry-run.json'));
+        const result = await switching(answering(0, 'golden/switch-dry-run.json'));
 
         assertEqual(result?.kind, ResultKind.DRY_RUN, 'kind');
         assertEqual(result?.doc?.writeStatus, 'none', 'promise');
     });
 
     it('reports a refusal, with the reason kept', async () => {
-        const result = await switching(answering(2, 'switch-refused-input-not-enabled.json'));
+        const result = await switching(answering(2, 'golden/switch-refused-input-not-enabled.json'));
 
         assertEqual(result?.kind, ResultKind.REFUSED, 'kind');
         assertEqual(result?.doc?.refusal?.reason, 'input-not-enabled', 'reason');
     });
 
     it('keeps the error text of a failure the handler reported', async () => {
-        const result = await switching(answering(1, 'switch-failed.json'));
+        const result = await switching(answering(1, 'golden/switch-failed-execution.json'));
 
         assertEqual(result?.kind, ResultKind.FAILED, 'kind');
         assertEqual(result?.exitCode, 1, 'exit code');
 
-        if (!result?.doc?.error)
+        assertEqual(result?.doc?.error?.kind, 'execution', 'kind');
+
+        if (!result?.doc?.error?.message)
             fail('the failure lost its error text');
     });
 
     it('falls back to stderr when a failure produced no document', async () => {
-        // What cobra does: it rejects the command line before the handler runs,
-        // so there is nothing on stdout and the message is on stderr.
+        // What monmux does when it could not write the document itself: exit 1,
+        // nothing on stdout, and the message on stderr.
         const result = await switching({
             exitCode: 1,
             stdout: '',
-            stderr: 'Error: accepts 1 arg(s), received 2',
+            stderr: 'Error: could not write the document',
         });
 
         assertEqual(result?.kind, ResultKind.FAILED, 'kind');
         assertEqual(result?.doc, undefined, 'no document was invented');
-        assertEqual(result?.stderr, 'Error: accepts 1 arg(s), received 2', 'error text');
+        assertEqual(result?.stderr, 'Error: could not write the document', 'error text');
     });
 
     it('reads an unknown --json flag as a monmux too old for the contract', async () => {
@@ -362,12 +364,12 @@ describe('Monmux classification', () => {
 describe('Monmux protocol errors', () => {
     it('refuses a switch document whose pair the exit code contradicts', async () => {
         const cases = [
-            ['sent at exit 1', sending(1, document('switch-sent.json'))],
-            ['dry run at exit 1', sending(1, document('switch-dry-run.json'))],
-            ['sent at exit 2', answering(2, 'switch-sent.json')],
-            ['refused at exit 0', answering(0, 'switch-refused-input-not-enabled.json')],
-            ['failed at exit 0', answering(0, 'switch-failed.json')],
-            ['refused at exit 1', sending(1, document('switch-refused-input-not-enabled.json'))],
+            ['sent at exit 1', sending(1, document('golden/switch-sent.json'))],
+            ['dry run at exit 1', sending(1, document('golden/switch-dry-run.json'))],
+            ['sent at exit 2', answering(2, 'golden/switch-sent.json')],
+            ['refused at exit 0', answering(0, 'golden/switch-refused-input-not-enabled.json')],
+            ['failed at exit 0', answering(0, 'golden/switch-failed-execution.json')],
+            ['refused at exit 1', sending(1, document('golden/switch-refused-input-not-enabled.json'))],
         ];
 
         await Promise.all(cases.map(async ([label, answer]) => {
@@ -378,7 +380,7 @@ describe('Monmux protocol errors', () => {
     });
 
     it('refuses a dry-run document that claims something was sent', async () => {
-        const contradiction = document('switch-dry-run.json');
+        const contradiction = document('golden/switch-dry-run.json');
         contradiction.writeStatus = 'sent';
 
         const result = await switching(sending(0, contradiction));
@@ -387,19 +389,19 @@ describe('Monmux protocol errors', () => {
     });
 
     it('refuses a switch document that is missing a field the menu shows', async () => {
-        const withoutDisplay = document('switch-sent.json');
+        const withoutDisplay = document('golden/switch-sent.json');
         delete withoutDisplay.display;
 
-        const withoutModel = document('switch-sent.json');
+        const withoutModel = document('golden/switch-sent.json');
         delete withoutModel.model;
 
-        const withoutCommand = document('switch-dry-run.json');
+        const withoutCommand = document('golden/switch-dry-run.json');
         delete withoutCommand.command;
 
-        const withoutReason = document('switch-refused-input-not-enabled.json');
+        const withoutReason = document('golden/switch-refused-input-not-enabled.json');
         delete withoutReason.refusal.reason;
 
-        const withoutError = document('switch-failed.json');
+        const withoutError = document('golden/switch-failed-execution.json');
         delete withoutError.error;
 
         const cases = [
@@ -450,9 +452,9 @@ describe('Monmux protocol errors', () => {
 
     it('refuses a document that is missing the fields its command requires', async () => {
         const cases = [
-            ['a report with no displays', {exitCode: 0, stdout: '{"backend": "ddcutil"}'}],
-            ['a version with no version', {exitCode: 0, stdout: '{}'}],
-            ['a catalog with no models', {exitCode: 0, stdout: '{"count": 71}'}],
+            ['a report with no displays', {exitCode: 0, stdout: '{"schemaVersion": 1, "backend": "ddcutil"}'}],
+            ['a version with no version', {exitCode: 0, stdout: '{"schemaVersion": 1}'}],
+            ['a catalog with no models', {exitCode: 0, stdout: '{"schemaVersion": 1, "count": 71}'}],
         ];
         const [report, version, catalog] = cases.map(([, answer]) => answer);
 
@@ -502,17 +504,21 @@ describe('Monmux guarantees', () => {
         // client makes of them, a `failed` result must always carry text: the
         // notification reads doc.error when there is a document and stderr
         // otherwise, and an empty body tells the user nothing at all.
-        const withoutError = document('switch-failed.json');
+        const withoutError = document('golden/switch-failed-execution.json');
         delete withoutError.error;
 
-        const emptyError = document('switch-failed.json');
-        emptyError.error = '   ';
+        const emptyError = document('golden/switch-failed-execution.json');
+        emptyError.error.message = '   ';
+
+        const stringError = document('golden/switch-failed-execution.json');
+        stringError.error = 'ddcutil failed';
 
         const answers = [
-            answering(1, 'switch-failed.json'),
+            answering(1, 'golden/switch-failed-execution.json'),
             sending(1, withoutError),
             sending(1, emptyError),
-            sending(1, document('switch-sent.json')),
+            sending(1, stringError),
+            sending(1, document('golden/switch-sent.json')),
             {exitCode: 1, stdout: '', stderr: ''},
             {exitCode: 1, stdout: 'garbage', stderr: ''},
             {exitCode: 1, stdout: '', stderr: 'Error: something went wrong'},
@@ -524,19 +530,19 @@ describe('Monmux guarantees', () => {
             if (result?.kind !== ResultKind.FAILED)
                 return;
 
-            const text = result?.doc?.error ?? result?.stderr ?? '';
+            const text = result?.doc?.error?.message ?? result?.stderr ?? '';
             if (text.trim() === '')
                 fail(`answer ${index} became a failure with an empty body`);
         }));
     });
 
     it('never reports a refusal without a reason to show', async () => {
-        const withoutReason = document('switch-refused-input-not-enabled.json');
+        const withoutReason = document('golden/switch-refused-input-not-enabled.json');
         delete withoutReason.refusal;
 
         const answers = [
-            answering(2, 'switch-refused-input-not-enabled.json'),
-            answering(2, 'switch-refused-multiple-candidates.json'),
+            answering(2, 'golden/switch-refused-input-not-enabled.json'),
+            answering(2, 'golden/switch-refused-multiple-candidates.json'),
             sending(2, withoutReason),
             {exitCode: 2, stdout: '', stderr: 'Refused'},
             {exitCode: 2, stdout: 'not JSON', stderr: ''},
@@ -551,6 +557,161 @@ describe('Monmux guarantees', () => {
             if (!result?.doc?.refusal?.reason)
                 fail(`answer ${index} became a refusal with no reason`);
         }));
+    });
+});
+
+describe('Monmux and the 1.0 contract', () => {
+    it('reads no document whose schemaVersion is not 1, and keeps what it carried', async () => {
+        const missing = document('golden/switch-sent.json');
+        delete missing.schemaVersion;
+
+        const newer = document('golden/switch-sent.json');
+        newer.schemaVersion = 2;
+
+        const text = document('golden/switch-sent.json');
+        text.schemaVersion = '1';
+
+        const cases = [
+            ['missing', sending(0, missing), null],
+            ['newer', sending(0, newer), 2],
+            ['a string', sending(0, text), '1'],
+        ];
+
+        await Promise.all(cases.map(async ([label, answer, found]) => {
+            const result = await switching(/** @type {any} */ (answer));
+
+            assertEqual(result?.kind, ResultKind.UNSUPPORTED_SCHEMA, String(label));
+            assertEqual(result?.schemaVersion, found, `${label}: value`);
+            assertEqual(result?.doc, undefined, `${label}: nothing read`);
+            assertEqual(result?.stdout, /** @type {any} */ (answer).stdout, `${label}: raw text`);
+        }));
+    });
+
+    it('reads a monmux 0.x version document as one without schemaVersion', async () => {
+        const result = await new Monmux(recorder(answering(0, 'version-v0.6.0.json')).runner).version();
+
+        assertEqual(result?.kind, ResultKind.UNSUPPORTED_SCHEMA, 'kind');
+        assertEqual(result?.schemaVersion, null, 'value');
+    });
+
+    it('reports a request monmux rejected, with its document', async () => {
+        const result = await switching(answering(64, 'golden/switch-usage-unknown-flag.json'));
+
+        assertEqual(result?.kind, ResultKind.INVALID_REQUEST, 'kind');
+        assertEqual(result?.exitCode, 64, 'exit code');
+        assertDeepEqual(result?.doc?.error, {kind: 'usage', message: 'unexpected argument --nonesuch'}, 'error');
+    });
+
+    it('reports a request monmux rejected in prose, when --json did not count', async () => {
+        const result = await switching({exitCode: 64, stdout: '', stderr: 'Error: unexpected argument'});
+
+        assertEqual(result?.kind, ResultKind.INVALID_REQUEST, 'kind');
+        assertEqual(result?.stderr, 'Error: unexpected argument', 'text');
+    });
+
+    it('reports a rejected request to a read-only command, with its document', async () => {
+        const result = await new Monmux(recorder(answering(64, 'golden/info-usage.json')).runner).info();
+
+        assertEqual(result?.kind, ResultKind.INVALID_REQUEST, 'kind');
+        assertEqual(result?.doc?.error?.kind, 'usage', 'error');
+    });
+
+    it('refuses an exit 64 with nothing to report', async () => {
+        const cases = [
+            ['nothing at all', {exitCode: 64, stdout: '', stderr: ''}],
+            ['a document with no error', sending(64, {schemaVersion: 1, outcome: 'invalid-request', writeStatus: 'none', assumed: false})],
+        ];
+
+        await Promise.all(cases.map(async ([label, answer]) => {
+            const result = await switching(/** @type {any} */ (answer));
+
+            assertEqual(result?.kind, ResultKind.PROTOCOL, String(label));
+        }));
+    });
+
+    it('refuses an outcome, a write status and an exit code that do not pair', async () => {
+        const failedAsRejected = document('golden/switch-failed-execution.json');
+        failedAsRejected.writeStatus = 'none';
+
+        const cases = [
+            ['invalid-request at exit 1', sending(1, document('golden/switch-invalid-input.json'))],
+            ['invalid-request at exit 2', sending(2, document('golden/switch-invalid-input.json'))],
+            ['invalid-request at exit 0', sending(0, document('golden/switch-invalid-input.json'))],
+            ['failed at exit 64', sending(64, document('golden/switch-failed-execution.json'))],
+            ['refused at exit 64', sending(64, document('golden/switch-refused-input-not-enabled.json'))],
+            ['failed promising no write', sending(1, failedAsRejected)],
+        ];
+
+        await Promise.all(cases.map(async ([label, answer]) => {
+            const result = await switching(/** @type {any} */ (answer));
+
+            assertEqual(result?.kind, ResultKind.PROTOCOL, String(label));
+        }));
+    });
+
+    it('refuses an error kind that belongs to the other exit code, and accepts one it does not know', async () => {
+        const failedAsUsage = document('golden/switch-failed-execution.json');
+        failedAsUsage.error.kind = 'usage';
+
+        const rejectedAsExecution = document('golden/switch-invalid-input.json');
+        rejectedAsExecution.error.kind = 'execution';
+
+        const failedNewKind = document('golden/switch-failed-execution.json');
+        failedNewKind.error.kind = 'something-new';
+
+        const rejectedNewKind = document('golden/switch-invalid-input.json');
+        rejectedNewKind.error.kind = 'something-new';
+
+        assertEqual((await switching(sending(1, failedAsUsage)))?.kind, ResultKind.PROTOCOL, 'failed as usage');
+        assertEqual((await switching(sending(64, rejectedAsExecution)))?.kind, ResultKind.PROTOCOL, 'rejected as execution');
+        assertEqual((await switching(sending(1, failedNewKind)))?.kind, ResultKind.FAILED, 'failed, new kind');
+        assertEqual((await switching(sending(64, rejectedNewKind)))?.kind, ResultKind.INVALID_REQUEST, 'rejected, new kind');
+    });
+
+    it('refuses a switch document without assumed, or carrying what another outcome carries', async () => {
+        const withoutAssumed = document('golden/switch-sent.json');
+        delete withoutAssumed.assumed;
+
+        const sentWithError = document('golden/switch-sent.json');
+        sentWithError.error = {kind: 'execution', message: 'failed'};
+
+        const dryRunWithRefusal = document('golden/switch-dry-run.json');
+        dryRunWithRefusal.refusal = document('golden/switch-refused-input-not-enabled.json').refusal;
+
+        const refusedWithError = document('golden/switch-refused-input-not-enabled.json');
+        refusedWithError.error = {kind: 'execution', message: 'failed'};
+
+        const cases = [
+            ['sent without assumed', sending(0, withoutAssumed)],
+            ['sent with an error', sending(0, sentWithError)],
+            ['dry run with a refusal', sending(0, dryRunWithRefusal)],
+            ['refused with an error', sending(2, refusedWithError)],
+        ];
+
+        await Promise.all(cases.map(async ([label, answer]) => {
+            const result = await switching(/** @type {any} */ (answer));
+
+            assertEqual(result?.kind, ResultKind.PROTOCOL, String(label));
+        }));
+    });
+
+    it('carries an info refusal that came without a report, with its text', async () => {
+        // An operating system with no backend stops `info` before there is a
+        // report: prose on stderr, exit 2.
+        const {runner} = recorder({exitCode: 2, stdout: '', stderr: 'Not ready: no backend'});
+        const result = await new Monmux(runner).info();
+
+        assertEqual(result?.kind, ResultKind.REFUSED, 'kind');
+        assertEqual(result?.doc, undefined, 'no document was invented');
+        assertEqual(result?.stderr, 'Not ready: no backend', 'text');
+    });
+
+    it('keeps the problem of an info refusal with its report', async () => {
+        const {runner} = recorder(answering(2, 'golden/info-problem.json'));
+        const result = await new Monmux(runner).info();
+
+        assertEqual(result?.kind, ResultKind.REFUSED, 'kind');
+        assertEqual(result?.doc?.problem?.reason, 'backend-not-ready', 'problem');
     });
 });
 

@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "models": [
     {
       "vendor": "LG",
@@ -9,6 +10,7 @@
         "GSM/0x77D3",
         "GSM/0x77D4"
       ],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -47,6 +49,7 @@
       "fullName": "Alienware AW2725DF",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -92,6 +95,7 @@
       "fullName": "AOC AG493UCX",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -130,6 +134,7 @@
       "fullName": "AOC Q27P1B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -186,6 +191,7 @@
       "fullName": "AOC U2790B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -222,6 +228,7 @@
       "fullName": "AOC U27N3R",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -267,6 +274,7 @@
       "fullName": "AOC U27U2DS",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -312,6 +320,7 @@
       "fullName": "Asus PA328Q",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -348,6 +357,7 @@
       "fullName": "Asus VG279Q1A",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -375,6 +385,7 @@
       "fullName": "BenQ PD3220U",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -402,6 +413,7 @@
       "fullName": "BenQ PD3226G",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -429,6 +441,7 @@
       "fullName": "Dell AW3425DW",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -474,6 +487,7 @@
       "fullName": "Dell P2720DC",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -510,6 +524,7 @@
       "fullName": "Dell S3423DWC",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -555,6 +570,7 @@
       "fullName": "Dell U2412M",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -582,6 +598,7 @@
       "fullName": "Dell U2720Q",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -609,6 +626,7 @@
       "fullName": "Dell U2723QE",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -638,6 +656,7 @@
       "fullName": "Dell U2724DE",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -665,6 +684,7 @@
       "fullName": "Dell U3219Q",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -692,6 +712,7 @@
       "fullName": "Dell U3421WE",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -730,6 +751,7 @@
       "fullName": "Dell U3818DW",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -785,6 +807,7 @@
       "fullName": "HKC G27M7Pro",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -839,6 +862,7 @@
       "fullName": "HP Z27n G2",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -866,6 +890,7 @@
       "fullName": "LG 27BN88Q-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -903,6 +928,7 @@
       "fullName": "LG 27GL83A-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -941,6 +967,7 @@
       "fullName": "LG 27GP850-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -989,6 +1016,7 @@
       "fullName": "LG 27UK500-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1034,6 +1062,7 @@
       "fullName": "LG 27UL550-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1079,6 +1108,7 @@
       "fullName": "LG 27UN850-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1125,6 +1155,7 @@
       "fullName": "LG 27UN850-WY",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1179,6 +1210,7 @@
       "fullName": "LG 27UP850-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1234,6 +1266,7 @@
       "fullName": "LG 27UP85NP-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1270,6 +1303,7 @@
       "fullName": "LG 27US500-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1315,6 +1349,7 @@
       "fullName": "LG 28MQ780-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1361,6 +1396,7 @@
       "fullName": "LG 29U531A",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1406,6 +1442,7 @@
       "fullName": "LG 29UM69G",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1457,6 +1494,7 @@
       "fullName": "LG 29WN600",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1502,6 +1540,7 @@
       "fullName": "LG 32BL95U-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1551,6 +1590,7 @@
       "fullName": "LG 32GP750-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1596,6 +1636,7 @@
       "fullName": "LG 32GP83B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1641,6 +1682,7 @@
       "fullName": "LG 32GP850-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1689,6 +1731,7 @@
       "fullName": "LG 32GR93U-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1735,6 +1778,7 @@
       "fullName": "LG 32QN650-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1782,6 +1826,7 @@
       "fullName": "LG 32U990A",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1827,6 +1872,7 @@
       "fullName": "LG 32UD99-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1883,6 +1929,7 @@
       "fullName": "LG 32UN880-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1941,6 +1988,7 @@
       "fullName": "LG 32UP83AK-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -1969,6 +2017,7 @@
       "fullName": "LG 34GS95QE",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -2015,6 +2064,7 @@
       "fullName": "LG 34U650A-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -2070,6 +2120,7 @@
       "fullName": "LG 34UC98-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -2115,6 +2166,7 @@
       "fullName": "LG 34UM88C-P",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -2161,6 +2213,7 @@
       "fullName": "LG 34WN650-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -2206,6 +2259,7 @@
       "fullName": "LG 34WN750-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -2251,6 +2305,7 @@
       "fullName": "LG 34WN780",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -2296,6 +2351,7 @@
       "fullName": "LG 34WN80C-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -2355,6 +2411,7 @@
       "fullName": "LG 38BR85QC",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -2409,6 +2466,7 @@
       "fullName": "LG 40U990A-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -2454,6 +2512,7 @@
       "fullName": "LG 40WP95C-W",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -2508,6 +2567,7 @@
       "fullName": "LG 40WP95X",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -2535,6 +2595,7 @@
       "fullName": "LG 45GX950A-B",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "lg-alt-input"
       ],
@@ -2595,6 +2656,7 @@
       "fullName": "Monoprice Dark Matter 40776",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -2652,6 +2714,7 @@
       "fullName": "MSI MPG 321URX QD-OLED",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -2688,6 +2751,7 @@
       "fullName": "Philips 328P6VUBREB/11",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -2744,6 +2808,7 @@
       "fullName": "Philips 49M2C8900L",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -2790,6 +2855,7 @@
       "fullName": "Samsung C49RG94SSU",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -2817,6 +2883,7 @@
       "fullName": "Samsung G95NC",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -2865,6 +2932,7 @@
       "fullName": "Samsung LC49G95T",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -2919,6 +2987,7 @@
       "fullName": "Samsung LS27A800U",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -2948,6 +3017,7 @@
       "fullName": "Samsung LS32A70",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -2987,6 +3057,7 @@
       "fullName": "Samsung LU28R55",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],
@@ -3014,6 +3085,7 @@
       "fullName": "Samsung U28H750UQNXZA",
       "writeEnabled": false,
       "identities": [],
+      "refusedIdentities": [],
       "mechanisms": [
         "vcp-input-source"
       ],

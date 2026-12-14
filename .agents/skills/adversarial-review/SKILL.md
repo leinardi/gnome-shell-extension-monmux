@@ -59,7 +59,7 @@ to the changed paths:
 | Changed area | Read | Review focus |
 | --- | --- | --- |
 | `src/lib/monmux.js` and any new subprocess | `AGENTS.md` invariants "One subprocess, one way" and "Exit codes are mapped exactly" | argv array, `monmux` from `PATH`, async only, cancellable, exit-code mapping, stderr handling, malformed JSON |
-| `src/lib/exitCode.js` | `AGENTS.md` invariant "Exit codes are mapped exactly" | 0/1/2 mapped exactly, undocumented codes never become a refusal, no code claims "nothing was written" that monmux did not promise |
+| `src/lib/exitCode.js` | `AGENTS.md` invariant "Exit codes are mapped exactly" | 0/1/2/64 mapped exactly, undocumented codes never become a refusal, no code claims "nothing was written" that monmux did not promise |
 | `src/lib/serials.js` | `AGENTS.md` invariant "No serial is shown unless the user opted in" | `--show-serial` only while the user opted in; nothing it reads is rendered or logged, a failure included; serials stay out of the model |
 | `src/lib/reasons.js`, `src/lib/links.js` | `AGENTS.md` layout notes for both modules | the only sources of user-visible text and of URLs; every string a literal inside `_()`, with a `// Translators:` comment for each placeholder |
 | `src/lib/**` (other) | `.agents/skills/gjs-style-guide/SKILL.md` | purity: no Shell import, no St, no Clutter; testable under plain gjs |
@@ -135,15 +135,16 @@ resources, security), run each pass with "how can this fail?" framing, and name 
 failing input or state per candidate rather than asserting "looks fine":
 
 - **monmux is missing or old:** no `monmux` on `PATH` at all; a `monmux` that exits 127; one whose
-  `--json` flag does not exist yet; one that prints valid JSON with a field this code requires
-  absent; a version below whatever minimum the code assumes. Every one of those must produce a menu
+  `--json` flag does not exist yet; one whose documents carry no `schemaVersion`, or another value
+  than 1; one that prints valid JSON with a field this code requires absent; a version below
+  whatever minimum the code assumes. Every one of those must produce a menu
   that says what is wrong, not a stack trace in the journal and an empty popup.
 - **Malformed output:** truncated JSON, JSON that parses to `null`, an empty stdout with exit 0, a
   huge stderr, output in a locale that reorders fields, non-UTF-8 bytes. `JSON.parse` throwing
   inside an async callback with no catch takes the Shell's promise chain with it.
-- **Exit 1 versus exit 2:** for every new branch, confirm the user-facing wording matches what the
-  code actually knows. Look for a "nothing was written" string reachable from a non-2 code, and for
-  a `catch` that swallows the distinction.
+- **Exit 1 versus exits 2 and 64:** for every new branch, confirm the user-facing wording matches
+  what the code actually knows. Look for a "nothing was written" string reachable from a code other
+  than 2 or 64, and for a `catch` that swallows the distinction.
 - **Lifecycle:** `disable()` immediately after `enable()`; `disable()` while a subprocess is
   running; `disable()` with the menu open; two `enable()` calls in a row (a leaked indicator from
   the first shows as a duplicate icon); the lock screen, where `disable()` runs and the session is

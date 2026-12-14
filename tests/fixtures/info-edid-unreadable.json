@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "backend": "ddcutil",
   "displays": [
     {
@@ -9,13 +10,9 @@
       "status": "edid-unreadable",
       "identity": {
         "manufacturer": "",
-        "productCode": 0,
-        "serialNumber": 0,
-        "serialString": "",
-        "modelName": ""
+        "productCode": 0
       },
       "match": "none",
-      "model": "",
       "enabledInputs": []
     }
   ],

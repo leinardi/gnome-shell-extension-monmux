@@ -40,9 +40,10 @@ and the only function in the repository that starts a process.
 | `doctor()` | `monmux doctor` | handed back as written: prose for a person, with its exit status |
 | `switchInput()` | `monmux switch <input> --json`, plus `--dry-run` and `--serial <serial>` as two elements | classified |
 
-`switchInput()` throws for an input name that is empty or starts with `-`, which cobra would parse
-as a flag. Neither source of a name can produce one: the model never offers such an input, and a
-shortcut slot holding one is reported without running anything. The throw is a guard, not a path.
+`switchInput()` throws for an input name that is empty or starts with `-`, which `monmux` would
+parse as a flag. Neither source of a name can produce one: the model never offers such an input,
+and a shortcut slot holding one is reported without running anything. The throw is a guard, not a
+path.
 
 ### spawn()
 
@@ -66,11 +67,22 @@ still have sent a command.
 The order is fixed, and a later step never overrides an earlier one:
 
 1. **The exit code**, through `exitCode.js`, the only place a code has a meaning: `0` sent, `2`
-   refused with nothing written, `1` failed with the write status unknown, anything else unexpected.
+   refused with nothing written, `64` a request `monmux` rejected before opening anything, also
+   with nothing written, `1` failed with the write status unknown, anything else unexpected.
 2. **The stderr shape** `unknown flag: --json` with no document at exit 1: a `monmux` too old to
    know the flag. That is `unsupported-flag`.
-3. **The document**, against the contract of the command that was run. The command is passed in,
-   never inferred from the answer, so a malformed answer cannot choose how strictly it is judged.
+3. **The schema version.** A document whose `schemaVersion` is not `1` is not read at all: no
+   `schemaVersion` is a `monmux` 0.x, any other value a contract newer than this extension. That is
+   `unsupported-schema`, carrying the value found and the raw text.
+4. **The document**, against the contract of the command that was run (`monmux`'s
+   [`docs/json.md`](https://github.com/leinardi/monmux/blob/main/docs/json.md)). The command is
+   passed in, never inferred from the answer, so a malformed answer cannot choose how strictly it is
+   judged. A switch document must carry `assumed`, and its `outcome` and `writeStatus` must be the
+   pair its exit code allows: `sent`/`sent` or `dry-run`/`none` at 0, `refused`/`none` at 2,
+   `invalid-request`/`none` at 64, `failed`/`unknown` at 1. An `error` is an object with a
+   `kind` and a `message`; a kind that belongs to the other code (`usage` or `argument` at exit 1,
+   `config`, `execution` or `warning` at exit 64) contradicts it, and one neither list knows is a
+   newer `monmux`'s and is accepted.
 
 What comes out, and what each kind is guaranteed to carry:
 
@@ -78,14 +90,16 @@ What comes out, and what each kind is guaranteed to carry:
 | --- | --- | --- |
 | `ok` | exit 0; for a switch, `outcome: sent` with `writeStatus: sent` | the document, and for a switch the display, model and input |
 | `dry-run` | exit 0, `outcome: dry-run` with `writeStatus: none` | the document, with its non-empty `command` |
-| `refused` | exit 2, and for a switch `refused`/`none` | a document; for a switch, one with `refusal.reason` |
-| `failed` | exit 1 | text: a document with a non-empty `error`, or a non-empty stderr |
+| `refused` | exit 2, and for a switch `refused`/`none` | for a switch, a document with `refusal.reason`; for `info`, its report, or stderr when it stopped before it had one |
+| `invalid-request` | exit 64, and for a switch `invalid-request`/`none` | a document with `error.kind` and `error.message`, or a non-empty stderr when `--json` did not count |
+| `failed` | exit 1 | text: a document with `error.kind` and `error.message`, or a non-empty stderr |
 | `unsupported-flag` | exit 1, no document, cobra's complaint about `--json` | stderr |
+| `unsupported-schema` | a document whose `schemaVersion` is not `1` | the exit code, the value found (`null` when there was none), and the raw stdout and stderr |
 | `protocol` | everything else: an undocumented exit code, a missing document, a pair the exit code contradicts | the exit code and the raw stdout and stderr |
 
 A read-only command refuses too. `info` exits 2 when the backend's preflight declines — `ddcutil`
-missing, for instance — and still prints its whole report, because the report is the diagnostic. So
-a refused `info` carries its document.
+missing, for instance — and still prints its whole report, with what stopped it in `problem`,
+because the report is the diagnostic. So a refused `info` carries its document.
 
 ### readOnly()
 
@@ -115,32 +129,41 @@ asks it before running them. A `monmux` the gate turns away is asked nothing mor
 | `monmux` | When | Model |
 | --- | --- | --- |
 | `missing` | `locate()` found nothing on `PATH` | one problem, the install link |
-| `too-old` | older than 0.6.0, or too old to know `--json` | one problem, the install link |
+| `too-old` | older than 1.0.0, a 0.x document with no `schemaVersion`, or too old to know `--json` | one problem, the install link |
+| `unsupported-schema` | a `schemaVersion` other than `1` | one problem, carrying what it wrote |
 | `unknown` | it answered, and the answer names no version | one problem, carrying what it wrote |
-| `ok` | 0.6.0 or newer, or a version it cannot parse, such as `dev` from a local build | the reports are read |
+| `ok` | 1.0.0 or newer, or a version it cannot parse, such as `dev` from a build with no stamps | the reports are read |
+
+The version is plain semantic versioning without a `v`, as `monmux` 1.0 prints it. A `git describe`
+suffix (`1.0.0-4-gabc123def456`) is a build made after that tag, so the version before it is the
+one compared.
 
 ### Problems and checks
 
 Beside the displays, the model lists what stopped it from reading them normally: `report-refused`
-(the report is still read, with stderr as the detail), `report-failed`, `catalog-failed` and
-`protocol`. The extension adds `serials-unreadable` when serial targeting could not read the
-serials. Every check in the report whose `ok` is not `true` is listed as failing, malformed ones
-included.
+(the report is still read, with its `problem`'s explanation and detail, and any stderr, as the
+detail), `report-failed` (also for a command line `monmux` rejected, with its `error.message`),
+`catalog-failed` (likewise), `unsupported-schema` and `protocol`. The extension adds
+`serials-unreadable` when serial targeting could not read the serials. Every check in the report
+whose `ok` is not `true` is listed as failing, malformed ones included.
 
 ### Displays
 
 Each display is judged in order, and the first rule that applies decides it:
 
-1. A display missing a field it is modelled from is `protocol`.
-2. Inputs enabled on a display that is not writable, or not matched exactly, are two of `monmux`'s
-   answers disagreeing: `protocol`.
+1. A display missing a field it is modelled from is `protocol`. `model` is the one optional field:
+   `monmux` omits it unless the match is exact, and an empty one is `protocol`.
+2. Inputs enabled on a display that is not writable, or not matched exactly, or a `model` on a
+   display not matched exactly, are two of `monmux`'s answers disagreeing: `protocol`.
 3. A status other than `ok` greys the display with that status: `no-ddc-channel`, `edid-unreadable`,
    `no-uuid`, or a value from a newer `monmux`, passed on as it is.
 4. A display that is not writable is `display-not-writable`.
-5. A writable display the catalog does not know is `none`, with the call to action to test and
+5. A display whose catalog entry refuses the identity it reports — `refused` is present, for a
+   mode such as picture-by-picture — is `unsupported-mode`, with no input listed.
+6. A writable display the catalog does not know is `none`, with the call to action to test and
    report it.
-6. Any other match that is not exact, such as `ambiguous`, greys it with the match.
-7. An exact match is joined with its catalog entry.
+7. Any other match that is not exact, such as `ambiguous`, greys it with the match.
+8. An exact match is joined with its catalog entry.
 
 The join is on the model's full name, and on nothing looser. No entry, or more than one, is
 `protocol`. Otherwise the inputs `enabledInputs` names come first, labelled from the entry, followed
@@ -268,12 +291,14 @@ that is not an input name, starts nothing and posts a notification saying that `
 | `ok` | Input-switch command sent | the input, display and model, and that the change of input is not independently confirmed |
 | `dry-run` | Dry run | the command `monmux` would have run |
 | `refused` | monmux refused | the reason, its detail, and "No DDC write was performed.", with a Troubleshooting button for that reason; a `multiple-candidates` refusal of a click made while Serial targeting is off also names that setting |
-| `failed` | monmux failed | "The write status is unknown." and `monmux`'s error |
+| `failed` | monmux failed | "The write status is unknown." and `monmux`'s `error.message` |
+| `invalid-request` | monmux rejected the request | `monmux`'s `error.message` and "No DDC write was performed.", with a link to report it |
 | `unsupported-flag` | monmux is too old | the minimum version and "The write status is unknown.", with the install link |
+| `unsupported-schema` | monmux is too old, for a document with no `schemaVersion`; otherwise monmux gave an unexpected answer | the minimum version, or that the format is not the one this extension reads with the raw output, and "The write status is unknown." |
 | `protocol` | monmux gave an unexpected answer | the raw output and "The write status is unknown.", with a link to report it |
 | a thrown error | monmux failed | that it could not be run or read, and "The write status is unknown." |
 
-Only a refusal says that nothing was written.
+Only a refusal and a rejected request say that nothing was written.
 
 ## The preferences window
 

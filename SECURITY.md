@@ -29,8 +29,9 @@ taste:
   for it are `monmux`'s decisions, taken against evidence in its built-in catalog. This extension
   renders them. It cannot enable an input the catalog refuses, and it has no code path that produces
   a raw VCP code or value.
-- **It never claims a write happened that may not have.** Exit code `2` from `monmux` means nothing
-  was written; exit code `1` means the status is unknown and is reported in those words.
+- **It never claims a write happened that may not have.** Exit code `2` (a refusal) and `64` (a
+  command line `monmux` rejected before opening anything) from `monmux` mean nothing was written;
+  exit code `1` means the status is unknown and is reported in those words.
 - **It shows no private identifier by default.** `monmux` redacts serial numbers, serial strings,
   EDID hex and display UUIDs unless `--show-serial` is passed, and nothing here undoes that or
   writes one to the journal.
