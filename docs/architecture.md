@@ -156,7 +156,8 @@ Each display is judged in order, and the first rule that applies decides it:
 2. Inputs enabled on a display that is not writable, or not matched exactly, or a `model` on a
    display not matched exactly, are two of `monmux`'s answers disagreeing: `protocol`.
 3. A status other than `ok` greys the display with that status: `no-ddc-channel`, `edid-unreadable`,
-   `no-uuid`, or a value from a newer `monmux`, passed on as it is.
+   `no-uuid`, `built-in` (the Mac's own panel, on the m1ddc backend), or a value from a newer
+   `monmux`, passed on as it is.
 4. A display that is not writable is `display-not-writable`.
 5. A display whose catalog entry refuses the identity it reports — `refused` is present, for a
    mode such as picture-by-picture — is `unsupported-mode`, with no input listed.

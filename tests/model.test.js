@@ -256,6 +256,8 @@ const SCENARIOS = {
     'info-two-identical-serials': {info: answering('info-two-identical-serials.json')},
     'info-two-supported-serials': {info: answering('info-two-supported-serials.json')},
     'info-checks-failing': {info: answering('info-checks-failing.json')},
+    'info-built-in': {info: answering('info-built-in.json')},
+    'info-built-in-serials': {info: answering('info-built-in-serials.json')},
     'not installed': {version: null},
     'too old for --json': {version: answer(1, '', 'Error: unknown flag: --json\n')},
     'version failed': {version: answer(1, '', 'monmux: could not read the build information\n')},
@@ -410,6 +412,29 @@ describe('buildModel over the fixtures', () => {
             needsSerial: false,
         });
         assertDeepEqual(model.checks, [{name: 'card1-HDMI-A-1', detail: 'edid-unreadable'}]);
+    });
+
+    it('greys the Mac\'s built-in panel by its status, beside the external display it switches', async () => {
+        const model = await modelOf(SCENARIOS['info-built-in']);
+
+        assertDeepEqual(model.displays[0], {
+            label: 'display 1',
+            model: null,
+            status: 'built-in',
+            match: 'none',
+            writable: false,
+            inputs: [],
+            reasonCode: 'built-in',
+            cta: null,
+            needsSerial: false,
+        });
+        assertEqual(model.displays[1].reasonCode, null, 'the external display is offered');
+        assertEqual(model.displays[1].needsSerial, false, 'the panel is never a candidate');
+        assertDeepEqual(
+            model.displays[1].inputs.map(input => [input.name, input.state]).filter(([, state]) => state === 'enabled'),
+            [['dp', 'enabled'], ['usb-c', 'enabled']],
+            'enabled inputs');
+        assertDeepEqual(model.checks, [], 'a built-in panel is not a failing check');
     });
 
     it('lists two identical displays apart, by label', async () => {

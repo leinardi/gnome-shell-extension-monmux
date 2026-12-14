@@ -128,6 +128,10 @@ const STATUSES = {
         text: _ => _('This display has no UUID to address it by.'),
         link: null,
     },
+    'built-in': {
+        text: _ => _('This is the Mac\'s built-in display, which monmux never switches.'),
+        link: null,
+    },
 };
 
 /**

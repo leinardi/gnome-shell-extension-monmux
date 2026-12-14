@@ -95,10 +95,15 @@ models, both matched exactly, which is the case monmux's `multiple-candidates` r
 the LG entry is write-enabled in today's catalog, so the Dell half cannot come from a real binary
 yet; the menu has to handle it all the same.
 
-Fixtures carry synthetic serials and nothing else. Of this repository's own, only the two
+`info-built-in.json` is the m1ddc backend's report of a Mac with an external LG 38WR85QC-W and its own
+panel, whose status is `built-in`: monmux lists the panel and never writes to it.
+
+Fixtures carry synthetic serials and nothing else. Of this repository's own, only the
 `info-*-serials.json` fixtures carry any — `SYNTHLG0001`, `SYNTHLG0002` and `SYNTHDELL0002`, which
-no monitor has — and they stand for `info --json --show-serial`; of the goldens, only the
-`-show-serial` ones, with monmux's synthetic `16909060` and `TESTSERIAL01`. Every other fixture is
+no monitor has, and in `info-built-in-serials.json` monmux's synthetic `16909060`, `TESTSERIAL01`
+and `00000000-0000-4000-8000-00000000000N` UUIDs — and they stand for `info --json --show-serial`;
+of the goldens, only the `-show-serial` ones, with the same synthetic values as
+`info-built-in-serials.json`. Every other fixture is
 redacted, which is what `monmux` prints unless `--show-serial` is passed: the serials are omitted
 and the identity says `"redacted": true`. A real serial must never be committed.
 

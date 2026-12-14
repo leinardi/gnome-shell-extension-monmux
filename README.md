@@ -177,6 +177,7 @@ A greyed display offers none of its inputs.
 | This display exposes no DDC channel. | The backend found no DDC channel to talk to the display over. | `monmux doctor`, and the [troubleshooting guide](https://github.com/leinardi/monmux/blob/main/docs/troubleshooting.md). |
 | This display's EDID could not be read. | The display's identity could not be read, so it cannot be matched against the catalog. | `monmux doctor`, and the [troubleshooting guide](https://github.com/leinardi/monmux/blob/main/docs/troubleshooting.md). |
 | This display has no UUID to address it by. | The backend reported no identifier to address the display by. | `monmux doctor`, and the [troubleshooting guide](https://github.com/leinardi/monmux/blob/main/docs/troubleshooting.md). |
+| This is the Mac's built-in display, which monmux never switches. | On macOS, the Mac's own panel: it has no inputs to switch. | Nothing: the external displays are listed beside it. |
 | monmux gave an answer that does not follow its documented format. | Two of `monmux`'s answers disagree about this display — inputs enabled on a display it would not write to, or a model its catalog lists no times or twice — or the entry is missing a field. | [Report it](https://github.com/leinardi/gnome-shell-extension-monmux/issues). |
 | a code, such as `some-new-status` | A value from a newer `monmux` than this extension knows. | Update the extension. |
 

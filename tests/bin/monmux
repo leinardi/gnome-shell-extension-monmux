@@ -136,7 +136,7 @@ fake_info() {
   local code=0
 
   case "${variant}" in
-    writable | unknown-monitor | not-write-enabled | edid-unreadable | two-identical | two-supported) ;;
+    writable | unknown-monitor | not-write-enabled | edid-unreadable | two-identical | two-supported | built-in) ;;
     checks-failing) code=2 ;;
     *)
       echo "fake monmux: unknown MONMUX_FAKE_INFO=${variant}" >&2

@@ -118,6 +118,7 @@ export const EMITTED = Object.freeze({
         'no-ddc-channel',
         'edid-unreadable',
         'no-uuid',
+        'built-in',
         Code.DISPLAY_NOT_WRITABLE,
         Code.UNSUPPORTED_MODE,
         MATCH_NONE,

@@ -57,7 +57,7 @@ const EXPECTED = Object.freeze({
         'invalid-operation',
     ]),
     // `ok` is deliberately absent: a display in that state gets no sentence.
-    status: Object.freeze(['no-ddc-channel', 'edid-unreadable', 'no-uuid']),
+    status: Object.freeze(['no-ddc-channel', 'edid-unreadable', 'no-uuid', 'built-in']),
     // `exact` is deliberately absent, for the same reason.
     match: Object.freeze(['none', 'ambiguous']),
     inputState: Object.freeze(['enabled', 'recorded']),
