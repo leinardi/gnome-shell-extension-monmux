@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "backend": "ddcutil",
   "displays": [
     {
@@ -10,9 +11,8 @@
       "identity": {
         "manufacturer": "GSM",
         "productCode": 30675,
-        "serialNumber": 0,
-        "serialString": "",
-        "modelName": "LG ULTRAWIDE"
+        "modelName": "LG ULTRAWIDE",
+        "redacted": true
       },
       "match": "exact",
       "model": "LG 38WR85QC-W",
@@ -26,7 +26,7 @@
     {
       "name": "ddcutil binary",
       "ok": false,
-      "detail": "backend-not-ready: ddcutil was not found on PATH: exec: \"ddcutil\": executable file not found in $PATH"
+      "detail": "ddcutil was not found on PATH"
     },
     {
       "name": "displays",
@@ -38,5 +38,10 @@
       "ok": true,
       "detail": "ok"
     }
-  ]
+  ],
+  "problem": {
+    "reason": "backend-not-ready",
+    "explanation": "The backend tool is not usable.",
+    "detail": "ddcutil was not found on PATH"
+  }
 }

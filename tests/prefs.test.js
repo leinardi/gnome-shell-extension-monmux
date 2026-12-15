@@ -119,7 +119,7 @@ describe('readOnly', () => {
     });
 
     it('refuses a switch, a dry run included, without starting anything', async () => {
-        const {calls, runner} = recording({exitCode: 0, stdout: fixture('switch-sent.json'), stderr: ''});
+        const {calls, runner} = recording({exitCode: 0, stdout: fixture('golden/switch-sent.json'), stderr: ''});
         const client = new Monmux(readOnly(runner));
 
         await assertRejects(client.switchInput('dp'), 'switch');

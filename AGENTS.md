@@ -164,10 +164,12 @@ Do not weaken any of these.
    resolved from `PATH` through `Gio.Subprocess` with an **argv array**: never a shell string, never
    a synchronous call on the Shell's main loop, never a path the user can configure. A configurable
    binary path is a way to run an arbitrary program as the user, from a menu.
-3. **Exit codes are mapped exactly.** `0` sent, `2` refused with nothing written, `1` the tool ran
-   and failed and the write status is unknown, anything else unexpected. `src/lib/exitCode.js` is
-   the one place that knows this. Only a refusal may be reported to the user as "nothing was
-   written"; a failure says the status is unknown, in those words.
+3. **Exit codes are mapped exactly.** `0` sent, `2` refused with nothing written, `64` a request
+   `monmux` rejected before opening anything, also with nothing written, `1` the tool ran and
+   failed and the write status is unknown, anything else unexpected. `src/lib/exitCode.js` is the
+   one place that knows this. Only a refusal or a rejected request may be reported to the user as
+   "nothing was written"; a failure says the status is unknown, in those words. Every document must
+   carry `"schemaVersion": 1`; one that does not is not read at all.
 4. **Everything created in `enable()` dies in `disable()`.** Widgets destroyed, signal handler ids
    disconnected, `GLib` timeout and idle sources removed, notification sources destroyed, in-flight
    subprocesses cancelled through a `Gio.Cancellable` whose callback survives the disable. Nothing

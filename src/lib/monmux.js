@@ -42,15 +42,48 @@ export const ResultKind = Object.freeze({
     OK: 'ok',
     /** Exit 0, and a document that says nothing was executed. */
     DRY_RUN: 'dry-run',
-    /** Exit 2. monmux declined, and nothing was written. Always carries a document. */
+    /**
+     * Exit 2. monmux declined, and nothing was written. A switch always carries
+     * a document; `info` carries its report, or only stderr when it stopped
+     * before there was one.
+     */
     REFUSED: 'refused',
     /** Exit 1. The write status is unknown. Always carries text. */
     FAILED: 'failed',
+    /**
+     * Exit 64. monmux rejected the command line before opening anything, and
+     * nothing was written. Carries a document with an `error`, or stderr.
+     */
+    INVALID_REQUEST: 'invalid-request',
     /** monmux is too old to know `--json`. */
     UNSUPPORTED_FLAG: 'unsupported-flag',
+    /**
+     * A document whose `schemaVersion` is not the one this extension reads.
+     * None of it is read; the value found and the raw text are kept.
+     */
+    UNSUPPORTED_SCHEMA: 'unsupported-schema',
     /** The answer did not follow the contract. The raw text is kept. */
     PROTOCOL: 'protocol',
 });
+
+/**
+ * The version of monmux's JSON contract this extension reads. Every document
+ * monmux 1.0 prints carries it, and one that does not is not read at all: a
+ * missing value is a monmux from before the contract was versioned, and any
+ * other value is a contract this extension was not written against.
+ */
+export const SCHEMA_VERSION = 1;
+
+/**
+ * The `error.kind` values monmux pairs with `invalid-request` and exit 64.
+ * A failure carrying one of them, or a rejected request carrying one of
+ * {@link FAILED_KINDS}, contradicts its own exit code. A kind in neither list
+ * is a newer monmux's, and is accepted where it appears.
+ */
+const INVALID_REQUEST_KINDS = Object.freeze(['usage', 'argument']);
+
+/** The `error.kind` values monmux pairs with `failed` and exit 1. */
+const FAILED_KINDS = Object.freeze(['config', 'execution', 'warning']);
 
 /**
  * A decoded monmux document.
@@ -87,6 +120,9 @@ export const ResultKind = Object.freeze({
  *   error.
  * @property {string} [stdout] Raw stdout, on a protocol error only.
  * @property {string} [stderr] Raw stderr, where monmux wrote any.
+ * @property {unknown} [schemaVersion] The `schemaVersion` a document carried,
+ *   as it carried it, or null when it carried none, on an unsupported-schema
+ *   result only.
  */
 
 /**
@@ -243,7 +279,7 @@ export class Monmux {
      * @throws {TypeError} When the input name could be read as a flag. That is
      *   a caller's bug rather than a monmux answer, so it is raised here rather
      *   than returned: the name reaches a shortcut slot from a settings key the
-     *   user can write, and one starting with `-` would be parsed by cobra as a
+     *   user can write, and one starting with `-` would be parsed by monmux as a
      *   flag instead of as the input to switch to.
      */
     switchInput(input, {dryRun = false, serial = ''} = {}, cancellable = null) {
@@ -303,6 +339,19 @@ function classify(answer, contract) {
         UNKNOWN_JSON_FLAG.test(stderr))
         return {kind: ResultKind.UNSUPPORTED_FLAG, stderr};
 
+    // Nothing in a document of another contract is read, not even the pair: a
+    // monmux 0.x document has no `schemaVersion`, and reading it as a 1.0 one
+    // would trust fields whose meaning changed.
+    if (context.doc !== null && context.doc.schemaVersion !== SCHEMA_VERSION) {
+        return {
+            kind: ResultKind.UNSUPPORTED_SCHEMA,
+            exitCode: answer.exitCode,
+            schemaVersion: context.doc.schemaVersion ?? null,
+            stdout,
+            stderr,
+        };
+    }
+
     return contract.isSwitch
         ? classifySwitch(exit.outcome, context)
         : classifyReadOnly(exit.outcome, context, contract.requires);
@@ -311,10 +360,12 @@ function classify(answer, contract) {
 /**
  * Classify an answer to `switch --json`.
  *
- * monmux prints one document for every run that reaches the switch handler, and
- * the errors raised before it exit 1 with prose. So at exit 0 and exit 2 a
- * document is not optional: its absence, or a pair its exit code contradicts,
- * is a protocol error rather than something to make the best of.
+ * monmux prints one document for every outcome of a command line that asked
+ * for JSON. So at exit 0 and exit 2 a document is not optional: its absence, or
+ * a pair its exit code contradicts, is a protocol error rather than something
+ * to make the best of. The pairs are fixed: `sent`/`sent` and
+ * `dry-run`/`none` at 0, `refused`/`none` at 2, `invalid-request`/`none`
+ * at 64, `failed`/`unknown` at 1.
  *
  * @param {string} outcome What the exit code said, from {@link Outcome}.
  * @param {Answer} context The answer and its decoded document.
@@ -324,14 +375,22 @@ function classifySwitch(outcome, context) {
     const {answer, stdout, stderr, doc} = context;
 
     if (doc === null) {
-        // A failure cobra raised never reached the handler: prose on stderr,
-        // and nothing on stdout. That is the only answer with no document that
-        // still has something to report.
+        // monmux writes prose instead of a document in two cases: exit 1 when
+        // the document itself could not be written, and exit 64 when `--json`
+        // did not count on a command line it rejected. Either way stderr is the
+        // only text there is, and the exit code is what it promises.
         if (outcome === Outcome.FAILED && stderr.trim() !== '')
             return {kind: ResultKind.FAILED, exitCode: answer.exitCode, stderr};
 
+        if (outcome === Outcome.INVALID_REQUEST && stderr.trim() !== '')
+            return {kind: ResultKind.INVALID_REQUEST, exitCode: answer.exitCode, stderr};
+
         return protocol(answer, stdout, stderr);
     }
+
+    // `assumed` is in every switch document. One without it is not one.
+    if (typeof doc.assumed !== 'boolean')
+        return protocol(answer, stdout, stderr);
 
     const pair = pairOf(doc);
 
@@ -341,25 +400,31 @@ function classifySwitch(outcome, context) {
         // the pair is read strictly, and a document claiming to have sent
         // something while also promising that nothing was written is a
         // contradiction rather than a send.
-        if (pair === 'sent/sent' && hasDecision(doc))
+        if (pair === 'sent/sent' && hasDecision(doc) && !hasOutcomeObject(doc))
             return {kind: ResultKind.OK, doc};
 
-        if (pair === 'dry-run/none' && hasDecision(doc) && isNonEmptyString(doc.command))
+        if (pair === 'dry-run/none' && hasDecision(doc) && !hasOutcomeObject(doc) &&
+            isNonEmptyString(doc.command))
             return {kind: ResultKind.DRY_RUN, doc};
 
         return protocol(answer, stdout, stderr);
     case Outcome.REFUSED:
-        if (pair === 'refused/none' && hasRefusal(doc))
+        if (pair === 'refused/none' && hasRefusal(doc) && !('error' in doc))
             return {kind: ResultKind.REFUSED, doc, stderr};
 
         return protocol(answer, stdout, stderr);
     case Outcome.FAILED:
-        // A failure the handler itself raised writes its document to stdout and
-        // nothing to stderr, so the document is read here too. Anything else at
-        // exit 1 - a document with the wrong pair, or a failed document with no
-        // error text - has nothing to report and is not reported as a failure.
-        if (pair === 'failed/unknown' && isNonEmptyString(doc.error))
+        // A failure writes its document to stdout and nothing to stderr, so
+        // the document is read here too. Anything else at exit 1 - a document
+        // with the wrong pair, or a failed document with no error to show - has
+        // nothing to report and is not reported as a failure.
+        if (pair === 'failed/unknown' && hasError(doc, INVALID_REQUEST_KINDS))
             return {kind: ResultKind.FAILED, exitCode: answer.exitCode, doc, stderr};
+
+        return protocol(answer, stdout, stderr);
+    case Outcome.INVALID_REQUEST:
+        if (pair === 'invalid-request/none' && hasError(doc, FAILED_KINDS))
+            return {kind: ResultKind.INVALID_REQUEST, exitCode: answer.exitCode, doc, stderr};
 
         return protocol(answer, stdout, stderr);
     default:
@@ -380,11 +445,31 @@ function classifySwitch(outcome, context) {
 function classifyReadOnly(outcome, context, requires) {
     const {answer, stdout, stderr, doc} = context;
 
+    // A rejected command line has no report to require: its document is
+    // `{schemaVersion, error}`, or there is none and the text is on stderr.
+    if (outcome === Outcome.INVALID_REQUEST) {
+        if (doc !== null && hasError(doc, FAILED_KINDS))
+            return {kind: ResultKind.INVALID_REQUEST, exitCode: answer.exitCode, doc, stderr};
+
+        if (doc === null && stderr.trim() !== '')
+            return {kind: ResultKind.INVALID_REQUEST, exitCode: answer.exitCode, stderr};
+
+        return protocol(answer, stdout, stderr);
+    }
+
     if (doc === null || !requires(doc)) {
         // A failure is the one outcome with somewhere else to get its text
-        // from. Everything else has lost the document it was supposed to carry.
-        if (outcome === Outcome.FAILED && stderr.trim() !== '')
-            return {kind: ResultKind.FAILED, exitCode: answer.exitCode, stderr};
+        // from: `info` stops before it has a report when its configuration
+        // cannot be used (exit 1) or the system has no backend (exit 2), and
+        // says why on stderr. Everything else has lost the document it was
+        // supposed to carry.
+        if (doc === null && stderr.trim() !== '') {
+            if (outcome === Outcome.FAILED)
+                return {kind: ResultKind.FAILED, exitCode: answer.exitCode, stderr};
+
+            if (outcome === Outcome.REFUSED)
+                return {kind: ResultKind.REFUSED, exitCode: answer.exitCode, stderr};
+        }
 
         return protocol(answer, stdout, stderr);
     }
@@ -393,17 +478,16 @@ function classifyReadOnly(outcome, context, requires) {
     case Outcome.SENT:
         return {kind: ResultKind.OK, doc};
     case Outcome.REFUSED:
-        // A read-only command refuses too: `info` prints its whole report and
-        // exits 2 when the backend's preflight declined, and that report is
-        // precisely the diagnostic the user needs. So the document travels with
-        // the refusal - and a refusal without one is a protocol error, because
-        // every caller of a refusal reads its document.
+        // A read-only command refuses too: `info` prints its whole report,
+        // with what stopped it in `problem`, and exits 2. That report is
+        // precisely the diagnostic the user needs, so the document travels
+        // with the refusal.
         return {kind: ResultKind.REFUSED, doc, stderr};
     case Outcome.FAILED:
-        // Here the failure text is stderr: an `info` that got far enough to
-        // print a report still puts what went wrong on stderr. With nothing
-        // there, there is nothing to tell the user, so the raw output is kept
-        // instead of reporting an empty failure.
+        // A report at exit 1 has nothing to say about why: monmux puts what
+        // went wrong in `problem` and exits 2, or prints no report at all.
+        // With nothing on stderr either, the raw output is kept instead of
+        // reporting an empty failure.
         if (stderr.trim() === '')
             return protocol(answer, stdout, stderr);
 
@@ -454,6 +538,35 @@ function pairOf(doc) {
 function hasDecision(doc) {
     return isObject(doc.display) && isNonEmptyString(doc.display.label) &&
         isNonEmptyString(doc.model) && isNonEmptyString(doc.input);
+}
+
+/**
+ * Whether a document that reached a decision also carries what only a refusal
+ * or an error carries: the two cannot both be true of one run.
+ *
+ * @param {Document} doc The decoded document.
+ * @returns {boolean} Whether it carries a refusal or an error.
+ */
+function hasOutcomeObject(doc) {
+    return 'refusal' in doc || 'error' in doc;
+}
+
+/**
+ * Whether a document carries the error its outcome promises: an object with a
+ * `kind` and a `message`, the kind not one of those the other exit code
+ * pairs with, and no refusal beside it.
+ *
+ * @param {Document} doc The decoded document.
+ * @param {readonly string[]} misplaced The kinds that belong to the other
+ *   outcome, and contradict this one.
+ * @returns {boolean} Whether the error is there and fits.
+ */
+function hasError(doc, misplaced) {
+    return isObject(doc.error) &&
+        isNonEmptyString(doc.error.kind) &&
+        isNonEmptyString(doc.error.message) &&
+        !misplaced.includes(doc.error.kind) &&
+        !('refusal' in doc);
 }
 
 /**
@@ -527,8 +640,8 @@ const READ_ONLY_COMMANDS = Object.freeze(['version', 'info', 'catalog', 'doctor'
  * property of the runner rather than a habit of its callers. It lists what may
  * run rather than what may not, so a command monmux adds later is refused until
  * somebody has decided that it only reads. `--show-serial` is refused with it,
- * in either of the spellings cobra accepts, because whatever the window reads
- * it also shows.
+ * bare or with a value attached, because whatever the window reads it also
+ * shows.
  *
  * @param {Runner} runner The runner to wrap: {@link spawn}, in the preferences
  *   window.

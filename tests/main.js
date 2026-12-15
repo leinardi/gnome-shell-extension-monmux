@@ -31,6 +31,7 @@ requireFakeMonmuxOnPath();
 const {finish, settle} = await import('./harness.js');
 
 await import('./exitCode.test.js');
+await import('./golden.test.js');
 await import('./links.test.js');
 await import('./model.test.js');
 await import('./monmux.test.js');

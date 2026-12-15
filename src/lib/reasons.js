@@ -101,6 +101,10 @@ const REFUSALS = {
         text: _ => _('This backend does not implement the requested operation.'),
         link: troubleshooting('invalid-operation'),
     },
+    'unsupported-mode': {
+        text: _ => _('The monitor is in a mode its catalog entry refuses to switch, such as picture-by-picture.'),
+        link: troubleshooting('unsupported-mode'),
+    },
 };
 
 /**
@@ -122,6 +126,10 @@ const STATUSES = {
     },
     'no-uuid': {
         text: _ => _('This display has no UUID to address it by.'),
+        link: null,
+    },
+    'built-in': {
+        text: _ => _('This is the Mac\'s built-in display, which monmux never switches.'),
         link: null,
     },
 };
@@ -203,12 +211,18 @@ const MONMUX_STATES = {
         link: installMonmux(),
     },
     'too-old': {
-        // Translators: {minimum} is a version number, such as 0.6.0.
+        // Translators: {minimum} is a version number, such as 1.0.0.
         text: _ => fill(_('The installed monmux is too old for this extension, which needs version {minimum} or newer.'), {minimum: MINIMUM}),
         link: installMonmux(),
     },
     'unknown': {
         text: _ => _('The installed monmux could not be identified.'),
+        link: null,
+    },
+    'unsupported-schema': {
+        // Translators: "schemaVersion 1" names a field of monmux's output and
+        // its value; keep it untranslated.
+        text: _ => _('monmux answered in a JSON format other than the one this extension reads (schemaVersion 1).'),
         link: null,
     },
 };
@@ -275,7 +289,7 @@ const LABEL_ENTRIES = {
     'install-monmux': _ => _('How to install monmux'),
     'troubleshooting': _ => _('Troubleshooting'),
     'report-problem': _ => _('Report this'),
-    // Translators: {version} is the version monmux reported, such as v0.6.0.
+    // Translators: {version} is the version monmux reported, such as 1.0.0.
     'monmux-version': _ => _('monmux {version}'),
     'dry-run': _ => _('Dry run'),
     'preferences': _ => _('Preferences'),
@@ -296,6 +310,9 @@ const LABEL_ENTRIES = {
     'refused-title': _ => _('monmux refused'),
     'nothing-written': _ => _('No DDC write was performed.'),
     'failed-title': _ => _('monmux failed'),
+    // Translators: monmux rejected the command line the extension built,
+    // before it opened anything.
+    'invalid-request-title': _ => _('monmux rejected the request'),
     // Translators: said of every run that did not end in a refusal and did not
     // report success. Keep it exactly as definite: the status is not known.
     'write-status-unknown': _ => _('The write status is unknown.'),

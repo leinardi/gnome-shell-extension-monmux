@@ -586,7 +586,9 @@ function doctorText(answer) {
  * length a row can hold, as the menu keeps that text for an unknown version:
  * this page exists to diagnose exactly that, and "could not be identified" on
  * its own tells nobody why. So is one too old to know `--json`, whose only
- * answer is cobra's complaint about the flag. A version that parsed and is
+ * answer is cobra's complaint about the flag, and a monmux 0.x, whose document
+ * carries no `schemaVersion` and is not read for its version: the raw text is
+ * where that version shows. A version that parsed and is
  * merely too old needs nothing past the version and the sentence: its raw text
  * would be the whole document the version came from.
  *
@@ -602,7 +604,9 @@ function versionText(result, reasons) {
     if (state === VersionState.OK && reported !== null)
         return reported;
 
-    const unidentified = state !== VersionState.TOO_OLD || result.kind === ResultKind.UNSUPPORTED_FLAG;
+    const unidentified = state !== VersionState.TOO_OLD ||
+        result.kind === ResultKind.UNSUPPORTED_FLAG ||
+        result.kind === ResultKind.UNSUPPORTED_SCHEMA;
     const raw = unidentified
         ? [result.stderr, result.stdout]
             .map(text => typeof text === 'string' ? text.trim() : '')

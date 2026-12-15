@@ -21,16 +21,16 @@
  * Whether the installed monmux is new enough to talk to.
  *
  * The gate is deliberately generous in one direction and strict in the other. A
- * binary that answers `version --json` at all has the JSON contract by
- * construction, so a version this module cannot parse — `dev`, or the
- * `git describe` string a local build reports — is accepted: that is what lets
- * somebody test a `make go-build` output before a release exists. A version it
- * can parse and that is below the minimum is refused, because there the answer
- * is not a guess.
+ * binary that answers `version --json` with `schemaVersion` 1 has the JSON
+ * contract by construction, so a version this module cannot parse — `dev`, from
+ * a build with no stamps — is accepted: that is what lets somebody test a local
+ * build before a release exists. A version it can parse and that is below the
+ * minimum is refused, because there the answer is not a guess. A monmux 0.x
+ * answers without `schemaVersion`, and that absence is what dates it.
  */
 
-/** The oldest monmux that carries `switch --json` and `version --json`. */
-export const MINIMUM = '0.6.0';
+/** The oldest monmux whose documents carry the JSON contract version 1. */
+export const MINIMUM = '1.0.0';
 
 /**
  * What the version says about whether this extension can work.
@@ -44,6 +44,12 @@ export const VersionState = Object.freeze({
     TOO_OLD: 'too-old',
     /** monmux answered in a way that says nothing about its version. */
     UNKNOWN: 'unknown',
+    /**
+     * monmux answered with a `schemaVersion` other than the one this
+     * extension reads: a contract newer than this extension, not an older
+     * monmux.
+     */
+    UNSUPPORTED_SCHEMA: 'unsupported-schema',
 });
 
 /**
@@ -54,13 +60,16 @@ export const VersionState = Object.freeze({
  */
 
 /**
- * A plain `X.Y.Z`, optionally with the leading `v` a release tag carries.
+ * A plain `X.Y.Z`, as monmux 1.0 reports it — no leading `v` — optionally
+ * followed by the `-<count>-g<hex>` a `git describe` version carries.
  *
- * Anchored at both ends on purpose: `v0.5.0-4-gabc123def456-dirty` is a
- * `git describe` string, not a release, and reading `0.5.0` out of it would
- * turn a local build of the newest source into a "too old" verdict.
+ * monmux documents that suffix as a build made after the tag before it, so the
+ * version before it is what is compared: reading it as a prerelease, which is
+ * what semantic versioning would do, would call a local build of the newest
+ * source older than the release it was built on. Anything else — a prerelease,
+ * a leading `v` — does not parse, and is given the benefit of the doubt.
  */
-const SEMVER = /^v?(\d+)\.(\d+)\.(\d+)$/;
+const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-\d+-g[0-9a-f]+)?$/;
 
 /**
  * Parse a version string.
@@ -109,6 +118,8 @@ export function compare(left, right) {
  * @property {number} [exitCode] The exit code, when the run failed.
  * @property {string} [stdout] Raw stdout, when it did not follow the contract.
  * @property {string} [stderr] Raw stderr, when monmux wrote any.
+ * @property {unknown} [schemaVersion] The `schemaVersion` found, on an
+ *   unsupported-schema result.
  */
 
 /**
@@ -126,8 +137,15 @@ export function checkVersion(result) {
         return stateForReportedVersion(result.doc?.version);
     case 'unsupported-flag':
         // A monmux that does not know `--json` predates the contract. That is
-        // the one case where the absence of an answer *is* the answer.
+        // one case where the absence of an answer *is* the answer.
         return VersionState.TOO_OLD;
+    case 'unsupported-schema':
+        // The other: a document with no `schemaVersion` is a monmux 0.x one,
+        // which monmux documents as the way to tell it from 1.0. A value that
+        // is there and is not 1 is a newer contract, not an older binary.
+        return result.schemaVersion === null || result.schemaVersion === undefined
+            ? VersionState.TOO_OLD
+            : VersionState.UNSUPPORTED_SCHEMA;
     default:
         // `failed`, `protocol`, and anything a newer client learns to return.
         // The menu shows the raw text the result carries rather than guessing

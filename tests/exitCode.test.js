@@ -45,8 +45,18 @@ describe('outcomeForExitCode', () => {
         });
     });
 
+    it('reports 64 as a rejected request that wrote nothing', () => {
+        // EX_USAGE: monmux 1.0 rejected the command line before it opened the
+        // configuration file, the backend or the tool.
+        assertDeepEqual(outcomeForExitCode(64), {
+            code: 64,
+            outcome: Outcome.INVALID_REQUEST,
+            writeStatus: WriteStatus.NONE,
+        });
+    });
+
     it('never promises "nothing was written" for an undocumented code', () => {
-        for (const code of [3, 70, 127, 255, -1]) {
+        for (const code of [3, 63, 65, 70, 127, 255, -1]) {
             const result = outcomeForExitCode(code);
             assertEqual(result.outcome, Outcome.UNEXPECTED, `exit ${code}`);
             assertEqual(result.writeStatus, WriteStatus.UNKNOWN, `exit ${code}`);
@@ -56,7 +66,7 @@ describe('outcomeForExitCode', () => {
 
     it('treats a non-integer code as unexpected rather than as one of the three', () => {
         // A subprocess killed by a signal, or a wait status the caller failed to
-        // decode, must not land on 0, 1 or 2 by accident.
+        // decode, must not land on a documented code by accident.
         for (const code of [NaN, 1.5, Infinity]) {
             const result = outcomeForExitCode(code);
             assertEqual(result.outcome, Outcome.UNEXPECTED, `exit ${code}`);
@@ -66,8 +76,9 @@ describe('outcomeForExitCode', () => {
 });
 
 describe('promisesNoWrite', () => {
-    it('is true only for a refusal', () => {
+    it('is true only for a refusal and a rejected request', () => {
         assertEqual(promisesNoWrite(outcomeForExitCode(2)), true, 'refused');
+        assertEqual(promisesNoWrite(outcomeForExitCode(64)), true, 'rejected');
         assertEqual(promisesNoWrite(outcomeForExitCode(0)), false, 'sent');
         assertEqual(promisesNoWrite(outcomeForExitCode(1)), false, 'failed');
     });

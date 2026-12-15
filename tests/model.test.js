@@ -174,7 +174,7 @@ function entryOf(doc, fullName) {
  */
 function filled(scenario) {
     return {
-        version: scenario.version === undefined ? answering('version.json') : scenario.version,
+        version: scenario.version === undefined ? answering('golden/version.json') : scenario.version,
         info: scenario.info ?? answering('info-writable.json'),
         catalog: scenario.catalog ?? answering('catalog-list.json'),
     };
@@ -256,17 +256,26 @@ const SCENARIOS = {
     'info-two-identical-serials': {info: answering('info-two-identical-serials.json')},
     'info-two-supported-serials': {info: answering('info-two-supported-serials.json')},
     'info-checks-failing': {info: answering('info-checks-failing.json')},
+    'info-built-in': {info: answering('info-built-in.json')},
+    'info-built-in-serials': {info: answering('info-built-in-serials.json')},
     'not installed': {version: null},
     'too old for --json': {version: answer(1, '', 'Error: unknown flag: --json\n')},
     'version failed': {version: answer(1, '', 'monmux: could not read the build information\n')},
-    'info refused': {info: answering('info-checks-failing.json', 2, 'ddcutil was not found on PATH\n')},
+    'info refused': {info: answering('info-checks-failing.json', 2)},
+    'info refused without a report': {info: answer(2, '', 'Not ready: no monitor-control backend for this system\n')},
+    'info rejected': {info: answering('golden/info-usage.json', 64)},
+    'monmux 0.x': {version: answering('version-v0.6.0.json')},
+    'a newer schemaVersion': {version: sending({...document('golden/version.json'), schemaVersion: 2})},
+    'a mode the entry refuses': {
+        info: reporting(display({refused: 'Picture-by-picture reports a product code of its own.', enabledInputs: []})),
+    },
     'info failed without a report': {info: answer(1, '', 'monmux: enumeration failed\n')},
     'info not a document': {info: answer(0, 'not a document')},
     'catalog failed': {catalog: answer(1, '', 'monmux: the catalog is corrupt\n')},
     'no DDC channel': {info: reporting(display({status: 'no-ddc-channel', writable: false, enabledInputs: []}))},
     'no UUID': {info: reporting(display({status: 'no-uuid', writable: false, enabledInputs: []}))},
     'not writable': {info: reporting(display({writable: false, enabledInputs: []}))},
-    'ambiguous': {info: reporting(display({match: 'ambiguous', model: '', enabledInputs: []}))},
+    'ambiguous': {info: reporting(display({match: 'ambiguous', model: undefined, enabledInputs: []}))},
     'a model the catalog does not list': {info: reporting(display({model: 'LG 99ZZ999'}))},
     'an enabled input the catalog does not record': {
         info: reporting(display({enabledInputs: ['dp', 'hdmi1']})),
@@ -331,7 +340,7 @@ describe('buildModel over the fixtures', () => {
 
         assertDeepEqual(model, {
             monmux: 'ok',
-            version: 'v0.6.0',
+            version: '1.2.3',
             problems: [],
             checks: [],
             displays: [{
@@ -405,6 +414,29 @@ describe('buildModel over the fixtures', () => {
         assertDeepEqual(model.checks, [{name: 'card1-HDMI-A-1', detail: 'edid-unreadable'}]);
     });
 
+    it('greys the Mac\'s built-in panel by its status, beside the external display it switches', async () => {
+        const model = await modelOf(SCENARIOS['info-built-in']);
+
+        assertDeepEqual(model.displays[0], {
+            label: 'display 1',
+            model: null,
+            status: 'built-in',
+            match: 'none',
+            writable: false,
+            inputs: [],
+            reasonCode: 'built-in',
+            cta: null,
+            needsSerial: false,
+        });
+        assertEqual(model.displays[1].reasonCode, null, 'the external display is offered');
+        assertEqual(model.displays[1].needsSerial, false, 'the panel is never a candidate');
+        assertDeepEqual(
+            model.displays[1].inputs.map(input => [input.name, input.state]).filter(([, state]) => state === 'enabled'),
+            [['dp', 'enabled'], ['usb-c', 'enabled']],
+            'enabled inputs');
+        assertDeepEqual(model.checks, [], 'a built-in panel is not a failing check');
+    });
+
     it('lists two identical displays apart, by label', async () => {
         const model = await modelOf(SCENARIOS['info-two-identical']);
 
@@ -423,7 +455,7 @@ describe('buildModel over the fixtures', () => {
 
         assertDeepEqual(model.checks, [{
             name: 'ddcutil binary',
-            detail: 'backend-not-ready: ddcutil was not found on PATH: exec: "ddcutil": executable file not found in $PATH',
+            detail: 'ddcutil was not found on PATH',
         }]);
         assertDeepEqual(model.problems, []);
     });
@@ -451,15 +483,15 @@ describe('buildModel monmux states', () => {
     });
 
     it('reports a released version below the minimum as too old, with the version', async () => {
-        const model = await modelOf({version: sending({...document('version.json'), version: 'v0.5.9'})});
+        const model = await modelOf({version: sending({...document('golden/version.json'), version: '0.10.0'})});
 
         assertEqual(model.monmux, MonmuxState.TOO_OLD, 'state');
-        assertEqual(model.version, 'v0.5.9', 'version');
+        assertEqual(model.version, '0.10.0', 'version');
         assertDeepEqual(model.displays, [], 'displays');
     });
 
     it('accepts a development build', async () => {
-        const model = await modelOf({version: sending({...document('version.json'), version: 'dev'})});
+        const model = await modelOf({version: sending({...document('golden/version.json'), version: 'dev'})});
 
         assertEqual(model.monmux, MonmuxState.OK, 'state');
         assertEqual(model.version, 'dev', 'version');
@@ -484,7 +516,7 @@ describe('buildModel monmux states', () => {
     });
 
     it('refuses to build a usable monmux\'s model before the other results exist', async () => {
-        const version = await new Monmux(() => Promise.resolve(answering('version.json'))).version();
+        const version = await new Monmux(() => Promise.resolve(answering('golden/version.json'))).version();
 
         assertThrows(() => buildModel({version, info: null, catalog: null}));
     });
@@ -502,7 +534,7 @@ describe('needsReports', () => {
     }
 
     it('asks for the reports only from a monmux the version gate accepts', async () => {
-        const accepted = await versionOf(answering('version.json'));
+        const accepted = await versionOf(answering('golden/version.json'));
         const tooOld = await versionOf(answer(1, '', 'Error: unknown flag: --json\n'));
         const unidentified = await versionOf(answer(0, 'not a document'));
 
@@ -516,7 +548,7 @@ describe('needsReports', () => {
         // The extension skips `info` and `catalog list` on this answer alone, so
         // a model that still wanted them would throw on the nulls it is handed.
         const replies = [
-            answering('version.json'),
+            answering('golden/version.json'),
             answer(1, '', 'Error: unknown flag: --json\n'),
             answer(0, 'not a document'),
             answer(1, '', 'monmux: could not read the build information\n'),
@@ -539,7 +571,12 @@ describe('buildModel problems', () => {
     it('shows a report that came with a refusal, and says it was refused', async () => {
         const model = await modelOf(SCENARIOS['info refused']);
 
-        assertDeepEqual(model.problems, [{reasonCode: 'report-refused', detail: 'ddcutil was not found on PATH'}]);
+        // monmux 1.0 says what stopped the report in its `problem`, and
+        // nothing on stderr.
+        assertDeepEqual(model.problems, [{
+            reasonCode: 'report-refused',
+            detail: 'The backend tool is not usable.\nddcutil was not found on PATH',
+        }]);
         assertEqual(model.checks.length, 1, 'checks');
         assertEqual(model.displays.length, 1, 'displays');
     });
@@ -553,23 +590,26 @@ describe('buildModel problems', () => {
         assertEqual(model.displays.length, 1, 'displays');
     });
 
-    it('carries only stderr next to a report, never the report again as raw text', async () => {
+    it('carries only the report\'s problem and stderr next to it, never the report again as raw text', async () => {
         // The client already leaves stdout out of a refusal or a failure whose
         // document decoded, and the model does not rely on that: a result that
         // still carries it must not put the whole document - identities and
         // handles included - into a menu line.
         const report = fixture('info-checks-failing.json');
-        const version = await new Monmux(() => Promise.resolve(answering('version.json'))).version();
+        const version = await new Monmux(() => Promise.resolve(answering('golden/version.json'))).version();
         const catalog = await new Monmux(() => Promise.resolve(answering('catalog-list.json'))).catalogList();
 
         for (const kind of ['refused', 'failed']) {
             const model = buildModel({
                 version,
-                info: {kind, doc: JSON.parse(report), stdout: report, stderr: 'ddcutil was not found on PATH\n'},
+                info: {kind, doc: JSON.parse(report), stdout: report, stderr: 'Not ready\n'},
                 catalog,
             });
 
-            assertDeepEqual(model.problems.map(each => each.detail), ['ddcutil was not found on PATH'], kind);
+            assertDeepEqual(
+                model.problems.map(each => each.detail),
+                ['The backend tool is not usable.\nddcutil was not found on PATH\nNot ready'],
+                kind);
         }
     });
 
@@ -602,10 +642,80 @@ describe('buildModel problems', () => {
     it('reports every problem, in the order the calls were made', async () => {
         const model = await modelOf({
             info: answer(0, 'not a document'),
-            catalog: answer(0, '{"models": "not a list"}'),
+            catalog: answer(0, '{"schemaVersion": 1, "models": "not a list"}'),
         });
 
         assertDeepEqual(model.problems.map(each => each.reasonCode), ['protocol', 'protocol']);
+    });
+});
+
+describe('buildModel and the 1.0 contract', () => {
+    it('reports a monmux 0.x, whose document has no schemaVersion, as too old', async () => {
+        assertDeepEqual(await modelOf(SCENARIOS['monmux 0.x']), {
+            monmux: 'too-old',
+            version: null,
+            problems: [{reasonCode: 'too-old', detail: null}],
+            checks: [],
+            displays: [],
+        });
+    });
+
+    it('reports a newer schemaVersion as a format it does not read, with what monmux wrote', async () => {
+        const model = await modelOf(SCENARIOS['a newer schemaVersion']);
+
+        assertEqual(model.monmux, MonmuxState.UNSUPPORTED_SCHEMA, 'state');
+        assertEqual(model.version, null, 'nothing in the document is read');
+        assertEqual(model.problems[0].reasonCode, 'unsupported-schema', 'problem');
+        assertEqual(model.problems[0].detail?.includes('"schemaVersion":2'), true, 'raw text');
+    });
+
+    it('reads no report or catalog that is not schemaVersion 1', async () => {
+        const {schemaVersion, ...report} = document('info-writable.json');
+        const {schemaVersion: catalogVersion, ...catalog} = document('catalog-list.json');
+        assertEqual(schemaVersion, 1, 'the fixture is a 1.0 one');
+        assertEqual(catalogVersion, 1, 'the catalog fixture is a 1.0 one');
+
+        const model = await modelOf({info: sending(report), catalog: sending(catalog)});
+
+        assertDeepEqual(model.problems.map(each => each.reasonCode), ['unsupported-schema', 'unsupported-schema']);
+        assertDeepEqual(model.displays, [], 'displays');
+    });
+
+    it('shows a refusal that came without a report, with what monmux wrote', async () => {
+        const model = await modelOf(SCENARIOS['info refused without a report']);
+
+        assertDeepEqual(model.problems, [{
+            reasonCode: 'report-refused',
+            detail: 'Not ready: no monitor-control backend for this system',
+        }]);
+        assertDeepEqual(model.displays, [], 'displays');
+    });
+
+    it('reports a command line monmux rejected as a failure to read, in its words', async () => {
+        const model = await modelOf(SCENARIOS['info rejected']);
+
+        assertDeepEqual(model.problems, [{reasonCode: 'report-failed', detail: 'unexpected argument'}]);
+        assertDeepEqual(model.displays, [], 'displays');
+    });
+
+    it('greys a display in a mode its entry refuses, and lists none of the entry\'s inputs', async () => {
+        const shown = onlyDisplay(await modelOf(SCENARIOS['a mode the entry refuses']));
+
+        assertEqual(shown.reasonCode, 'unsupported-mode', 'reason');
+        assertDeepEqual(shown.inputs, [], 'inputs');
+    });
+
+    it('reads an omitted model as no model, and an empty or misplaced one as a protocol condition', async () => {
+        const [omitted, empty, misplaced] = await Promise.all([
+            modelOf({info: reporting(display({match: 'none', model: undefined, enabledInputs: []}))}),
+            modelOf({info: reporting(display({model: ''}))}),
+            modelOf({info: reporting(display({match: 'none', enabledInputs: []}))}),
+        ]);
+
+        assertEqual(onlyDisplay(omitted).reasonCode, 'none', 'omitted');
+        assertEqual(onlyDisplay(omitted).model, null, 'omitted model');
+        assertEqual(onlyDisplay(empty).reasonCode, 'protocol', 'empty');
+        assertEqual(onlyDisplay(misplaced).reasonCode, 'protocol', 'a model on a display that did not match');
     });
 });
 
@@ -722,7 +832,7 @@ describe('buildModel rules', () => {
     });
 
     it('calls inputs enabled on a display monmux would not write to a protocol condition', async () => {
-        const variants = [{writable: false}, {match: 'none', model: ''}];
+        const variants = [{writable: false}, {match: 'none', model: undefined}];
         const models = await Promise.all(variants.map(overrides => modelOf({info: reporting(display(overrides))})));
 
         for (const [index, overrides] of variants.entries()) {
@@ -857,7 +967,7 @@ describe('buildModel serial needs', () => {
         const model = await modelOf({
             info: reporting(
                 display({label: 'card1-DP-1'}),
-                display({label: 'card1-DP-2', match: 'none', model: '', enabledInputs: []}),
+                display({label: 'card1-DP-2', match: 'none', model: undefined, enabledInputs: []}),
                 display({label: 'card1-DP-3', status: 'no-ddc-channel', writable: false, enabledInputs: []})),
         });
 

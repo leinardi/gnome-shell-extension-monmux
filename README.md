@@ -35,8 +35,9 @@ The Italian translation is a first draft awaiting review.
 ## Requirements
 
 - GNOME Shell 46, 47, 48, 49 or 50
-- [`monmux`](https://github.com/leinardi/monmux) 0.6.0 or newer, or a local `make go-build` of it,
-  installed and working from a terminal: start with `monmux doctor`
+- [`monmux`](https://github.com/leinardi/monmux) 1.0.0 or newer, or a local build of it, installed
+  and working from a terminal: start with `monmux doctor`. The extension reads monmux's JSON
+  contract version 1 (`"schemaVersion": 1`); a monmux 0.x is reported as too old
 - a monitor `monmux` supports. It supports few, on purpose: an input is write-enabled only after
   somebody with that monitor in front of them switched it and wrote down what happened.
 
@@ -91,10 +92,11 @@ Every switch ends in one notification, and it says exactly what `monmux` said:
 | Dry run | The command `monmux` would have run. Nothing was sent. |
 | monmux refused | `monmux` declined, for the reason shown. "No DDC write was performed." **Troubleshooting** opens the section for that reason. |
 | monmux failed | `monmux` ran and failed, or could not be run, or wrote something that could not be read. "The write status is unknown." Look at the monitor. |
-| monmux gave an unexpected answer | An answer outside `monmux`'s documented format. The write status is unknown. **Report this** opens an issue here. |
-| monmux is too old | The `monmux` on `PATH` was replaced by one older than 0.6.0. The write status is unknown. |
+| monmux rejected the request | `monmux` rejected the command line before it opened anything (exit `64`), in its own words. "No DDC write was performed." **Report this** opens an issue here. |
+| monmux gave an unexpected answer | An answer outside `monmux`'s documented format, or in a JSON format version other than 1. The write status is unknown. **Report this** opens an issue here. |
+| monmux is too old | The `monmux` on `PATH` was replaced by one older than 1.0.0. The write status is unknown. |
 
-Only a refusal says that nothing was written.
+Only a refusal and a rejected request say that nothing was written.
 
 ### Keyboard shortcuts
 
@@ -175,6 +177,7 @@ A greyed display offers none of its inputs.
 | This display exposes no DDC channel. | The backend found no DDC channel to talk to the display over. | `monmux doctor`, and the [troubleshooting guide](https://github.com/leinardi/monmux/blob/main/docs/troubleshooting.md). |
 | This display's EDID could not be read. | The display's identity could not be read, so it cannot be matched against the catalog. | `monmux doctor`, and the [troubleshooting guide](https://github.com/leinardi/monmux/blob/main/docs/troubleshooting.md). |
 | This display has no UUID to address it by. | The backend reported no identifier to address the display by. | `monmux doctor`, and the [troubleshooting guide](https://github.com/leinardi/monmux/blob/main/docs/troubleshooting.md). |
+| This is the Mac's built-in display, which monmux never switches. | On macOS, the Mac's own panel: it has no inputs to switch. | Nothing: the external displays are listed beside it. |
 | monmux gave an answer that does not follow its documented format. | Two of `monmux`'s answers disagree about this display — inputs enabled on a display it would not write to, or a model its catalog lists no times or twice — or the entry is missing a field. | [Report it](https://github.com/leinardi/gnome-shell-extension-monmux/issues). |
 | a code, such as `some-new-status` | A value from a newer `monmux` than this extension knows. | Update the extension. |
 
@@ -183,11 +186,12 @@ A greyed display offers none of its inputs.
 | The menu says | What it means | What to do |
 | --- | --- | --- |
 | monmux is not installed. | There is no `monmux` on `PATH`. | **How to install monmux** opens [its install section](https://github.com/leinardi/monmux/blob/main/README.md#install). |
-| The installed monmux is too old for this extension, which needs version 0.6.0 or newer. | The `monmux` on `PATH` predates the JSON contract this extension reads. | **How to install monmux**. |
+| The installed monmux is too old for this extension, which needs version 1.0.0 or newer. | The `monmux` on `PATH` predates the JSON contract this extension reads: a 0.x, whose answers carry no `schemaVersion`, or one too old to know `--json`. | **How to install monmux**. |
 | The installed monmux could not be identified. | It answered `version --json`, but not with a version this extension could read. What it printed is shown under it. | Run `monmux version` in a terminal. |
-| monmux refused while reading the displays. | `info` declined — usually a failing check, listed below it — and still reported the displays. | The failing checks, and **Troubleshooting**. |
-| monmux failed while reading the displays. | `info` failed. What it printed is shown under it. | `monmux doctor`. |
-| monmux failed while reading its catalog. | `catalog list` failed. The displays cannot be labelled. | `monmux catalog list` in a terminal. |
+| monmux answered in a JSON format other than the one this extension reads (schemaVersion 1). | `monmux` is newer than this extension's contract, or answered in a format it does not read. What it printed is shown under it. | Update the extension, or **Report this**. |
+| monmux refused while reading the displays. | `info` declined — usually a failing check, listed below it — and still reported the displays. `monmux`'s explanation is shown under it. | The failing checks, and **Troubleshooting**. |
+| monmux failed while reading the displays. | `info` failed, or rejected the command line. What it printed is shown under it. | `monmux doctor`. |
+| monmux failed while reading its catalog. | `catalog list` failed, or rejected the command line. The displays cannot be labelled. | `monmux catalog list` in a terminal. |
 | *name*: *detail*, then **Troubleshooting** | One of `monmux`'s checks did not pass, in its own words. | **Troubleshooting** opens the [troubleshooting guide](https://github.com/leinardi/monmux/blob/main/docs/troubleshooting.md). |
 | The serial numbers could not be read, so a click cannot be pinned to one display. | Serial targeting is on, and reading the serials failed. Clicks go unpinned, and `monmux` decides. | `monmux info --show-serial` in a terminal. |
 | No display was detected. | `monmux` answered cleanly and reported no display. | `monmux doctor`. |

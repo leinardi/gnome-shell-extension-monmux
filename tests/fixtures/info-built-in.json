@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "backend": "m1ddc",
+  "displays": [
+    {
+      "label": "display 1",
+      "handle": "<redacted; --show-serial to print>",
+      "handlePrivate": true,
+      "writable": false,
+      "status": "built-in",
+      "identity": {
+        "manufacturer": "APP",
+        "productCode": 41010,
+        "modelName": "Color LCD"
+      },
+      "match": "none",
+      "enabledInputs": []
+    },
+    {
+      "label": "display 2",
+      "handle": "<redacted; --show-serial to print>",
+      "handlePrivate": true,
+      "writable": true,
+      "status": "ok",
+      "identity": {
+        "manufacturer": "GSM",
+        "productCode": 30676,
+        "modelName": "LG ULTRAWIDE",
+        "redacted": true
+      },
+      "match": "exact",
+      "model": "LG 38WR85QC-W",
+      "enabledInputs": [
+        "dp",
+        "usb-c"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "m1ddc binary",
+      "ok": true,
+      "detail": "/opt/homebrew/bin/m1ddc"
+    },
+    {
+      "name": "displays",
+      "ok": true,
+      "detail": "2 connected displays"
+    },
+    {
+      "name": "display 1",
+      "ok": true,
+      "detail": "built-in"
+    },
+    {
+      "name": "display 2",
+      "ok": true,
+      "detail": "ok"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 {
+  "schemaVersion": 1,
   "backend": "ddcutil",
   "displays": [
     {
@@ -10,9 +11,8 @@
       "identity": {
         "manufacturer": "AOC",
         "productCode": 9985,
-        "serialNumber": 0,
-        "serialString": "",
-        "modelName": "Q27P1B"
+        "modelName": "Q27P1B",
+        "redacted": true
       },
       "match": "exact",
       "model": "AOC Q27P1B",

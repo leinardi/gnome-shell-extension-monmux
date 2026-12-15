@@ -19,8 +19,8 @@
 
 /*
  * monmux's exit codes are part of its interface, and the distinction between 1
- * and 2 is the whole point of them: only a refusal may promise that nothing was
- * written. This module is the one place that reads them, so no caller has to
+ * and the two codes that promise nothing was written - 2, a refusal, and 64, a
+ * request monmux rejected before opening anything - is the whole point of them. This module is the one place that reads them, so no caller has to
  * remember which number means what, and so a notification never says "nothing
  * was written" about a run that may well have written something.
  *
@@ -40,6 +40,12 @@ export const Outcome = Object.freeze({
     REFUSED: 'refused',
     /** The tool ran and failed, or the request could not be made. */
     FAILED: 'failed',
+    /**
+     * The command line did not parse, or an argument names nothing. monmux
+     * opened, read and wrote nothing: not the configuration file, not the
+     * backend, not the tool.
+     */
+    INVALID_REQUEST: 'invalid-request',
     /** An exit code monmux does not document. */
     UNEXPECTED: 'unexpected',
 });
@@ -57,11 +63,12 @@ export const WriteStatus = Object.freeze({
      */
     SENT: 'sent',
     /**
-     * No write was performed. monmux makes this promise in two places: a
-     * refusal, which exits 2, and a dry run, which exits 0. So `none` does not
-     * imply a refusal, and a dry-run document carrying it does not contradict
-     * its exit code — only the mapping in this module ties `none` to exit 2,
-     * because the exit code alone cannot tell a dry run from a send.
+     * No write was performed. monmux makes this promise in three places: a
+     * refusal, which exits 2, a request it rejected, which exits 64, and a dry
+     * run, which exits 0. So `none` does not imply a refusal, and a dry-run
+     * document carrying it does not contradict its exit code — only the mapping
+     * in this module ties `none` to exits 2 and 64, because the exit code
+     * alone cannot tell a dry run from a send.
      */
     NONE: 'none',
     /** The tool may or may not have written before it failed. */
@@ -78,13 +85,16 @@ export const WriteStatus = Object.freeze({
 const EXIT_SENT = 0;
 const EXIT_FAILED = 1;
 const EXIT_REFUSED = 2;
+/** `EX_USAGE`: monmux rejected the command line before touching anything. */
+const EXIT_INVALID_REQUEST = 64;
 
 /**
  * Map a monmux exit code onto what it says about the monitor.
  *
  * An undocumented code is reported as unexpected with an unknown write status,
  * never as a refusal: a refusal is a promise that nothing was written, and a
- * code monmux does not document makes no such promise.
+ * code monmux does not document makes no such promise. 64 is documented: it is
+ * the code of a command line monmux rejected, and it promises the same.
  *
  * @param {number} code The process exit code.
  * @returns {ExitOutcome} What the code means.
@@ -111,6 +121,12 @@ export function outcomeForExitCode(code) {
             outcome: Outcome.REFUSED,
             writeStatus: WriteStatus.NONE,
         };
+    case EXIT_INVALID_REQUEST:
+        return {
+            code,
+            outcome: Outcome.INVALID_REQUEST,
+            writeStatus: WriteStatus.NONE,
+        };
     case EXIT_FAILED:
         return {
             code,
@@ -130,7 +146,8 @@ export function outcomeForExitCode(code) {
  * Whether an outcome allows the user to be told that nothing was written.
  *
  * @param {ExitOutcome} outcome The outcome to inspect.
- * @returns {boolean} True only when monmux promised that nothing was written.
+ * @returns {boolean} True only when monmux promised that nothing was written:
+ *   a refusal, or a request it rejected.
  */
 export function promisesNoWrite(outcome) {
     return outcome.writeStatus === WriteStatus.NONE;

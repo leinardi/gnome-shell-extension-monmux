@@ -201,8 +201,9 @@ export class Notifier {
      *
      * The client guarantees what each kind carries, and this relies on it: a
      * sent or dry-run result has the display, model and input, a dry run has
-     * its command, a refusal has its reason, and a failure has either a
-     * document with an error or a non-empty stderr.
+     * its command, a refusal has its reason, and a failure or a rejected
+     * request has either a document with an error message or a non-empty
+     * stderr.
      *
      * @param {Result} result The result.
      * @param {boolean} fromMenu Whether the switch was a click in the menu.
@@ -252,14 +253,44 @@ export class Notifier {
             };
         }
         case ResultKind.FAILED:
-            // The document's error when the switch handler raised the failure,
-            // stderr when the command line was rejected before it ran.
+            // The document's error message, or stderr when monmux could not
+            // write the document.
             return {
                 title: reasons.label('failed-title'),
                 body: lines(
                     reasons.label('write-status-unknown'),
-                    excerpt(result.doc === undefined ? result.stderr ?? '' : doc.error)),
+                    excerpt(errorText(result))),
                 actions: [],
+            };
+        case ResultKind.INVALID_REQUEST:
+            // Exit 64: monmux rejected the command line before it opened
+            // anything, so like a refusal it promises that nothing was written.
+            return {
+                title: reasons.label('invalid-request-title'),
+                body: lines(
+                    excerpt(errorText(result)),
+                    reasons.label('nothing-written')),
+                actions: [{label: reasons.label('report-problem'), link: reportProblem()}],
+            };
+        case ResultKind.UNSUPPORTED_SCHEMA:
+            // No `schemaVersion` is a monmux 0.x, replaced since the menu last
+            // read it; another one is a contract newer than this extension.
+            // Neither document is read, so neither settles the write.
+            if (result.schemaVersion === null) {
+                return {
+                    title: reasons.label('too-old-title'),
+                    body: lines(reasons.text('too-old'), reasons.label('write-status-unknown')),
+                    actions: [{label: reasons.label('install-monmux'), link: installMonmux()}],
+                };
+            }
+
+            return {
+                title: reasons.label('protocol-title'),
+                body: lines(
+                    reasons.text('unsupported-schema'),
+                    reasons.label('write-status-unknown'),
+                    excerpt(lines(textOf(result.stderr), textOf(result.stdout)))),
+                actions: [{label: reasons.label('report-problem'), link: reportProblem()}],
             };
         case ResultKind.UNSUPPORTED_FLAG:
             // monmux was replaced by an older one since the menu last read it.
@@ -284,6 +315,17 @@ export class Notifier {
             };
         }
     }
+}
+
+/**
+ * The text of a failed or rejected switch.
+ *
+ * @param {Result} result A failed or invalid-request result, which the client
+ *   guarantees carries either a document with an error message or stderr.
+ * @returns {string} The error's message, else stderr.
+ */
+function errorText(result) {
+    return textOf(result.doc?.error?.message) ?? textOf(result.stderr) ?? '';
 }
 
 /**

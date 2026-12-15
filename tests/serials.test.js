@@ -42,7 +42,7 @@ const FIXTURES = GLib.build_filenamev([
 ]);
 
 /** The synthetic serials the --show-serial fixtures carry, and no fixture else. */
-const SYNTHETIC = Object.freeze(['SYNTHLG0001', 'SYNTHLG0002', 'SYNTHDELL0002']);
+const SYNTHETIC = Object.freeze(['SYNTHLG0001', 'SYNTHLG0002', 'SYNTHDELL0002', 'TESTSERIAL01']);
 
 /**
  * @param {string} name The file name under tests/fixtures.
@@ -88,7 +88,7 @@ async function serialReport(reply) {
 async function modelOf(name) {
     const run = (/** @type {Answer} */ reply) => new Monmux(() => Promise.resolve(reply));
     const [version, info, catalog] = await Promise.all([
-        run(answer(0, fixture('version.json'))).version(),
+        run(answer(0, fixture('golden/version.json'))).version(),
         run(answer(0, fixture(name))).info(),
         run(answer(0, fixture('catalog-list.json'))).catalogList(),
     ]);
@@ -133,6 +133,14 @@ function assertNoSerial(value, label) {
 }
 
 describe('readSerials', () => {
+    it('reads the external display\'s serial beside the Mac\'s built-in panel, which has none', async () => {
+        const serials = readSerials(
+            await serialReport(answer(0, fixture('info-built-in-serials.json'))),
+            await shownFor('info-built-in.json'));
+
+        assertDeepEqual(entries(serials), [['display 2', 'TESTSERIAL01']]);
+    });
+
     it('reads each display\'s serial under the label the menu shows it by', async () => {
         const identical = readSerials(
             await serialReport(answer(0, fixture('info-two-identical-serials.json'))),
@@ -231,7 +239,7 @@ describe('serialFor', () => {
         const client = new Monmux(argv => {
             recorded.push(argv);
 
-            return Promise.resolve(answer(0, fixture('switch-sent.json')));
+            return Promise.resolve(answer(0, fixture('golden/switch-sent.json')));
         });
 
         const [first, second] = shown;
@@ -256,7 +264,7 @@ describe('serialFor', () => {
 
 describe('the render model and --show-serial', () => {
     it('carries no serial, even when built from a report that has them', async () => {
-        for (const name of ['info-two-identical-serials.json', 'info-two-supported-serials.json']) {
+        for (const name of ['info-two-identical-serials.json', 'info-two-supported-serials.json', 'info-built-in-serials.json']) {
             // eslint-disable-next-line no-await-in-loop
             const model = await modelOf(name);
 
