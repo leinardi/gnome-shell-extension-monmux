@@ -141,7 +141,6 @@ make ext-pack          # dist/monmux@leinardi.github.io.shell-extension.zip
 make ext-install       # install that zip into this user's session
 make ext-nested        # a nested Shell that can only see the fake monmux — agent-safe
 make ext-logs          # journalctl -f -o cat /usr/bin/gnome-shell
-make ext-license       # the GPL-2.0-or-later header check, then its own test
 make check             # pre-commit on all files: the authoritative local gate, as CI's pre-commit-all
 make check-stage       # pre-commit on the staging area only
 make pre-commit-install  # install the pre-commit and commit-msg hooks
@@ -211,10 +210,9 @@ Every source file starts with the GPL-2.0-or-later notice from
 `.idea/copyright/GPL_2_0_or_later.xml` (IntelliJ applies it as the "GPL 2.0 or later" profile), with
 the year of the file's first commit: JavaScript and TypeScript in a `/* */` block, shell scripts and
 make files in `#` comments after any shebang. extensions.gnome.org expects GPL-2.0-or-later, so the
-check also rejects a GPL-2.0-only or GPL-3.0 grant. `scripts/check-license-headers.sh` enforces it
-as the `check-license-headers` hook, which runs on every commit and in CI's `pre-commit-all`;
-`scripts/test-license-headers.sh` tests the check in a scratch repository, and `make ext-license`
-runs both.
+check also rejects a GPL-2.0-only or GPL-3.0 grant. `leinardi/make-common`'s `check-license-headers`
+pre-commit hook enforces it on every commit and in CI's `pre-commit-all`, as `.license-headers.conf`
+tells it to; `pre-commit run check-license-headers --all-files` runs it alone.
 
 - **Governed:** `.js`, `.mjs`, `.cjs`, `.ts` and `.sh` files, extensionless scripts with a `#!` line
   (`tests/bin/monmux`), the `Makefile` and the repo-local `.mk` files.
@@ -244,7 +242,7 @@ Run before considering an edit done. `make check` applies to every row.
 | `src/metadata.json`, `src/schemas/**` | `make ext-schemas`, then `make check-stage` (the `ext-metadata` hook) |
 | `package.json`, `eslint.config.js`, `tsconfig.json`, `ambient.d.ts` | `make ext-deps`, then `make verify` |
 | `scripts/check-*.js` | `make ext-lint`, then the target that runs it: `make check-stage` (`ext-metadata`) for `check-metadata.js`, `make ext-pack` for `check-bundle.js`, `make ext-pot-check` for `check-pot.js` |
-| `scripts/check-license-headers.sh`, `scripts/test-license-headers.sh` | `make ext-license` |
+| `.license-headers.conf` | `pre-commit run check-license-headers --all-files --verbose`; strip one governed file's header and see the hook name it |
 | `Makefile`, `.mk/**` | `make check`, `make help`, and the changed targets |
 | `.pre-commit-config.yaml`, `.github/workflows/**` | `make check` (it runs actionlint), and `pre-commit run --all-files` with the `SKIP` list of CI's `pre-commit-all` job still passing |
 | anything user-visible | `make verify`, then `make ext-pot` and commit `po/` if a string is new or changed |

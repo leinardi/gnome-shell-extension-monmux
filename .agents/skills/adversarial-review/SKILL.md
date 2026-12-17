@@ -109,7 +109,7 @@ blocker. What to look for while reviewing:
   deliberately, in the same commit, with the reason written down.
 - **Every source file carries the GPL-2.0-or-later header** from
   `.idea/copyright/GPL_2_0_or_later.xml`: JavaScript, TypeScript, shell, the Makefile and the
-  repo-local `.mk` files, checked by `scripts/check-license-headers.sh`. A header copied from
+  repo-local `.mk` files, checked by the `check-license-headers` hook. A header copied from
   elsewhere, or a GPL-2.0-only or GPL-3.0 grant, is a finding even where the check misses it.
 - **The release ships what CI checked.** `docs/release.md` is the contract: the release workflow's
   `build` job runs `make verify` on the released commit and attaches exactly the zip `ext-pack`
@@ -172,8 +172,8 @@ failing input or state per candidate rather than asserting "looks fine":
   `docs/testing.md`, `src/metadata.json` and the commit or PR intent. Flag any undocumented setting,
   string, shortcut, shell-version change or new dependency.
 - **A meta-test that can no longer fail:** `tests/main.js`'s PATH guard, `scripts/check-bundle.js`,
-  `scripts/check-metadata.js`, `scripts/check-pot.js`, `scripts/check-license-headers.sh` and
-  `scripts/test-license-headers.sh` guard claims nothing else checks. Break the guarded thing once
+  `scripts/check-metadata.js`, `scripts/check-pot.js` and the `check-license-headers` hook (with
+  `.license-headers.conf`) guard claims nothing else checks. Break the guarded thing once
   (make the PATH guard expect a path other than `tests/bin/monmux`, rather than putting the real
   binary on the suite's `PATH`; add a stray file to the zip; drop a key from `src/metadata.json`;
   change a string without `make ext-pot`; strip a header) and see whether the check still fails. A
@@ -184,7 +184,7 @@ failing input or state per candidate rather than asserting "looks fine":
 
 Do not re-run the repository's gates (`make ext-lint`, `make ext-typecheck`, `make ext-test`, `make
 verify`, `make ext-nested`, `make ext-pot-check`, `make ext-schemas`, `make ext-pack`, `make
-check-stage`, `make ext-license`, `make ext-deps`, `make check`). The implementer is expected to run
+check-stage`, `make ext-deps`, `make check`). The implementer is expected to run
 them and CI runs them again, but do not assume either happened: report the verification evidence you
 actually have (under adversarial-review-loop, `verification.txt` when supplied, which is the
 implementer's claim and not proof; when invoked directly, the CI status or gate output in the PR or
@@ -192,7 +192,7 @@ session) and what is missing, such as a UI or lifecycle change with no `make ver
 ext-nested` result, or a `disable()` warning in the nested Shell's journal (a leak usually announces
 itself there), or a `scripts/check-*` change with no result from the target that runs it (`make
 check-stage` for `check-metadata.js`, `make ext-pack` for `check-bundle.js`, `make ext-pot-check`
-for `check-pot.js`, `make ext-license` for the license-header scripts). Judge what is missing
+for `check-pot.js`). Judge what is missing
 against `AGENTS.md`'s *Validation matrix*: every changed path owes the checks its row names. A
 failure in that evidence caused by the change is a confirmed finding. Never say that a check you did
 not see passed. Judge whether the change's tests prove it: a behaviour change needs a test that
