@@ -56,7 +56,6 @@ make ext-pack          # dist/monmux@leinardi.github.io.shell-extension.zip
 make ext-install       # install that zip for this user
 make ext-nested        # a nested Shell that can only see the fake monmux
 make ext-logs          # journalctl -f -o cat /usr/bin/gnome-shell
-make ext-license       # the GPL-2.0-or-later header check, then its own test
 make check             # the full pre-commit suite
 make check-stage       # the same, on staged files only
 ```

@@ -130,13 +130,6 @@ ext-nested: ## Start a nested GNOME Shell that can only see the fake monmux
 ext-logs: ## Follow the GNOME Shell log
 	@journalctl -f -o cat /usr/bin/gnome-shell
 
-# Both scripts are also pre-commit hooks: the check runs on every commit, its test
-# whenever either script changes.
-.PHONY: ext-license
-ext-license: ## Check every source file for the GPL-2.0-or-later header, and test the check
-	@scripts/check-license-headers.sh
-	@scripts/test-license-headers.sh
-
 .PHONY: verify
 verify: ext-lint ext-typecheck ext-test ext-pot-check ext-schemas ext-pack ## Everything CI runs, in one target
 

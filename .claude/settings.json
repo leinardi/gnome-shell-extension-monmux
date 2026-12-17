@@ -7,7 +7,6 @@
       "Bash(make ext-lint)",
       "Bash(make ext-typecheck)",
       "Bash(make ext-test)",
-      "Bash(make ext-license)",
       "Bash(make ext-pot-check)",
       "Bash(make help)"
     ],
