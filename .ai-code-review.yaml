@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/leinardi/ai-code-review/v1/schema/settings.schema.json
+#
+# How https://github.com/leinardi/ai-code-review reviews the pull requests here. Only the version on
+# main counts. AGENTS.md ("Pull request reviews") says how to work with it.
+
+# gh-leinardi-iac requires the check this reports, so switching it off here blocks every merge.
+approve: true
+
+guidance:
+  - .agents/skills/adversarial-review/SKILL.md
+  - AGENTS.md
+
+instructions:
+  - text: |
+      CI runs the gates, so do not report missing evidence that they were run.
+  - text: |
+      These files are copies from make-common, where a change to them is made and reviewed. Report
+      only an edit that does not come from there, or what would break this repository.
+    paths:
+      - .mk/.mk-common-version
+      - .mk/help.mk
+      - .mk/pre-commit.mk
+      - scripts/bootstrap-mk-common.sh
+
+# Not written here: generated from the sources, or what monmux printed. Lock files are left out by
+# default, and in Dependabot's updates they are reviewed by their release notes.
+exclude:
+  - po/gnome-shell-extension-monmux.pot
+  - tests/fixtures/catalog-list.json
+  - tests/fixtures/golden/*.json
+
+skip:
+  titles: [WIP]
+
+related:
+  - repo: leinardi/monmux
+    why: >-
+      The command this extension runs, and whose JSON documents, exit codes and refusal reasons it
+      reads (src/lib/monmux.js, docs/json.md there). Look there when the parsing, the argv or a
+      fixture changes. tests/fixtures/golden holds copies of its golden documents.
+    clone: on-demand
+  - repos: [leinardi/gh-reusable-workflows, leinardi/gha-pre-commit-reviewdog-actions]
+    why: >-
+      The release and warm-up workflows and the CI actions that .github/workflows calls, pinned by
+      commit. Look there when a pin moves, or for the inputs of a call.
+    clone: on-demand
+  - repo: leinardi/make-common
+    why: >-
+      The make fragments, the bootstrap script and the check-license-headers hook. Look there when
+      their versions move, or .license-headers.conf changes.
+    clone: on-demand

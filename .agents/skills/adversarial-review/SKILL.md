@@ -117,7 +117,8 @@ blocker. What to look for while reviewing:
   `src/metadata.json` (extensions.gnome.org assigns it) is a finding.
 - **Workflows stay pinned and least-privilege.** `contents: read` at the top, extra permissions per
   job with the reason; every action pinned to a full commit SHA with a `# vX.Y.Z` comment; inputs
-  reach shell through `env:`, never `${{ }}` inside `run:`.
+  reach shell through `env:`, never `${{ }}` inside `run:`. The one exception to the pins is
+  `leinardi/ai-code-review` at `@v1` in `ai-review.yaml`, which also runs on `pull_request_target`.
 - **Commit type matches whether it ships.** `svu` derives the release from the commit types since
   the last tag, and pull requests land as merge commits, so every commit counts. What ships here is
   the extension zip, `monmux@leinardi.github.io.shell-extension.zip`: exactly what `ext-pack` packs

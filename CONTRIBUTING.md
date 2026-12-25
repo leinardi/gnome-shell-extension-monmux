@@ -145,6 +145,8 @@ JavaScript. A few that come up constantly:
   [docs/release.md](docs/release.md).
 - Keep pull requests focused: one logical change each.
 - All checks must pass before merge.
+- An automatic reviewer comments on pull requests. On one from a fork, a maintainer starts it. If one
+  of its findings is wrong, say why in its conversation.
 
 ## Reporting security issues
 
