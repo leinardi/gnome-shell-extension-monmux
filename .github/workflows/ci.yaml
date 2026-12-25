@@ -299,9 +299,9 @@ jobs:
           to-ref: ${{ github.event.pull_request.head.sha }}
           python-version: "3.15.3"
 
-  # The one required check that stands for the rest: GitHub counts a skipped required job as passing,
-  # so this job runs always and decides. On a pull request every needed job must succeed; on a push
-  # or a dispatch conventional-commits is skipped and the others must succeed. The reviewdog jobs
+  # The one required check of CI, which stands for the rest: GitHub counts a skipped required job as
+  # passing, so this job runs always and decides. On a pull request every needed job must succeed; on a
+  # push or a dispatch conventional-commits is skipped and the others must succeed. The reviewdog jobs
   # only annotate a pull request, so none of them is needed here.
   ci-result:
     if: always()
