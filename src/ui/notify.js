@@ -22,7 +22,7 @@
  * already classified, never on an exit code, and claims no more than monmux
  * did: a command is reported as sent, not as a switch, and only a refusal says
  * that nothing was written. The Shell 46 notification API it uses is unchanged
- * through 50.
+ * through 51.
  */
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';

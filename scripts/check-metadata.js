@@ -37,7 +37,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const EXPECTED_UUID = 'monmux@leinardi.github.io';
 const EXPECTED_SCHEMA_ID = 'org.gnome.shell.extensions.monmux';
-const SUPPORTED_SHELL_VERSIONS = ['46', '47', '48', '49', '50'];
+const SUPPORTED_SHELL_VERSIONS = ['46', '47', '48', '49', '50', '51'];
 const ALLOWED_KEYS = [
     'uuid',
     'name',
