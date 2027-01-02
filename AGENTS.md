@@ -192,11 +192,11 @@ GJS style is enforced by `eslint.config.js`, which is GNOME Shell's own rule set
 [`.agents/skills/gjs-style-guide/SKILL.md`](.agents/skills/gjs-style-guide/SKILL.md); read it before
 writing JavaScript. `tsc --checkJs` runs over the same files against `@girs/gnome-shell`.
 
-**The types are pinned to Shell 50, not to 46.** Pinning them to the oldest supported Shell was the
+**The types are pinned to Shell 51, not to 46.** Pinning them to the oldest supported Shell was the
 intent — an API that only exists in a newer Shell would then be a type error here rather than a
 crash on somebody's 46 desktop — and it does not work: `@girs/gnome-shell@46.0.2` is a July 2024
 release whose dependencies are the `…-4.0.0-beta.12` generation of the `@girs` packages, while the
-current `@girs/gjs` is the unified `4.x` line. Installed together they produce type errors that
+current `@girs/gjs` is the unified `5.x` line. Installed together they produce type errors that
 describe the disagreement between two generations of type packages, not anything about Shell 46. So
 `make ext-typecheck` does **not** tell you whether an API exists in 46. Compatibility across 46–50
 is a review question and a runtime one: check the API's "since" version in the GNOME documentation
