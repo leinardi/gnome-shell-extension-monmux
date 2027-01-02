@@ -60,7 +60,7 @@ const DRY_RUN_KEY = 'dry-run';
  * How far a greyed item is dimmed, as a Clutter opacity from 0 to 255.
  *
  * Set on the actor rather than in stylesheet.css: St's CSS has no opacity
- * property in any Shell from 46 to 50, so a rule there would be parsed and
+ * property in any Shell from 46 to 51, so a rule there would be parsed and
  * ignored.
  */
 const GREYED_OPACITY = 128;

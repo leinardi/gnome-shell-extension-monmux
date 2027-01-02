@@ -49,7 +49,7 @@ make ext-deps          # npm ci — once after cloning
 make verify            # lint + typecheck + test + schemas + pack
 make ext-lint          # eslint . --max-warnings 0
 make ext-lint-fix      # the same with --fix
-make ext-typecheck     # tsc --noEmit against the @girs types (pinned to 50)
+make ext-typecheck     # tsc --noEmit against the @girs types (pinned to 51)
 make ext-test          # the gjs suite, against the fake monmux
 make ext-schemas       # glib-compile-schemas --strict src/schemas
 make ext-pack          # dist/monmux@leinardi.github.io.shell-extension.zip
@@ -97,7 +97,7 @@ The full list is in [AGENTS.md](AGENTS.md). A monitor that is not supported is a
 ## Code style
 
 GJS style is enforced by `eslint.config.js` — GNOME Shell's own rule set plus this repository's
-overrides — and by `tsc --checkJs` against `@girs/gnome-shell`, pinned to 50. It is *not* pinned to
+overrides — and by `tsc --checkJs` against `@girs/gnome-shell`, pinned to 51. It is *not* pinned to
 46, so a clean type-check does not prove an API exists in the oldest supported Shell; check the
 API's "since" version yourself, and see [AGENTS.md](AGENTS.md) for why the pin is where it is. The
 conventions are written out in `.agents/skills/gjs-style-guide/SKILL.md`; read it before writing

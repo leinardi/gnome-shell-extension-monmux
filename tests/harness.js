@@ -23,7 +23,7 @@
  * Jasmine is the usual answer for GJS, but it arrives as a subproject or an npm
  * package and brings its own runner; what this repository tests is a handful of
  * pure modules under src/lib, and forty lines of `describe`/`it` cover that
- * without adding a thing that has to be kept working across five Shell
+ * without adding a thing that has to be kept working across six Shell
  * versions. If the suite ever outgrows this, replacing it is a contained
  * change: nothing outside tests/ imports it.
  */

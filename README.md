@@ -34,7 +34,7 @@ The Italian translation is a first draft awaiting review.
 
 ## Requirements
 
-- GNOME Shell 46, 47, 48, 49 or 50
+- GNOME Shell 46, 47, 48, 49, 50 or 51
 - [`monmux`](https://github.com/leinardi/monmux) 1.0.0 or newer, or a local build of it, installed
   and working from a terminal: start with `monmux doctor`. The extension reads monmux's JSON
   contract version 1 (`"schemaVersion": 1`); a monmux 0.x is reported as too old

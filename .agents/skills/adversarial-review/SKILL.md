@@ -104,7 +104,7 @@ blocker. What to look for while reviewing:
 - **The e.g.o rules hold**, plus: no `imports.` legacy syntax, and a module that does work when
   loaded is a finding (it runs on the lock screen too).
 - **`shell-version` means something.** Nothing checks it mechanically — the `@girs` types are pinned
-  to 50 (`AGENTS.md`, "Style") — so for every Shell, GTK or Adwaita API the diff introduces, look up
+  to 51 (`AGENTS.md`, "Style") — so for every Shell, GTK or Adwaita API the diff introduces, look up
   its "since" version and say in the review whether 46 has it. Otherwise 46 leaves the list
   deliberately, in the same commit, with the reason written down.
 - **Every source file carries the GPL-2.0-or-later header** from

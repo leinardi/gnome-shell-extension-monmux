@@ -225,12 +225,12 @@ const proc = Gio.Subprocess.new(
 ## 10. Types: `tsc --checkJs`
 
 `tsconfig.json` runs the type-checker over `src/**` and `tests/**` in `strict` mode against
-`@girs/gnome-shell`, **pinned to 50**.
+`@girs/gnome-shell`, **pinned to 51**.
 
 - Every exported function needs a JSDoc block with `@param` and `@returns` types
   (`jsdoc/require-jsdoc`, `publicOnly: {esm: true}`). Without the types, `strict` reads the
   parameters as implicit `any` and fails.
-- **`make ext-typecheck` does not prove an API exists in Shell 46**: the types are pinned to 50
+- **`make ext-typecheck` does not prove an API exists in Shell 46**: the types are pinned to 51
   (`AGENTS.md`, "Style"). Before using a Shell, GTK or Adwaita API, check its "since" version in the
   GNOME documentation; `shell-version` in `metadata.json` promises 46 and nothing checks that
   promise mechanically.
@@ -287,6 +287,6 @@ const proc = Gio.Subprocess.new(
 - [ ] `console.*`, never `log()`; nothing logged that `monmux` redacts
 - [ ] JSDoc with types on every export; `make ext-typecheck` clean
 - [ ] Any Shell, GTK or Adwaita API new to this repository checked against its "since" version — the
-  types are pinned to 50 and prove nothing about 46
+  types are pinned to 51 and prove nothing about 46
 - [ ] GPL header at the top of the file
 - [ ] No `Gio._promisify`; a Shell widget is owned, not subclassed
